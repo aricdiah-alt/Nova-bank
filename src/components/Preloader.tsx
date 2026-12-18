@@ -14,7 +14,7 @@ export default function Preloader() {
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    const minDisplay = reduced ? 150 : 650;
+    const minDisplay = 5000;
     const started = performance.now();
     let fadeTimer: number | undefined;
     let removeTimer: number | undefined;
@@ -34,8 +34,8 @@ export default function Preloader() {
     } else {
       window.addEventListener("load", schedule, { once: true });
     }
-    // Failsafe: never stay up longer than ~1.2s whatever happens.
-    const failsafe = window.setTimeout(beginFade, 1200);
+    // Failsafe: never stay up longer than ~6.5s whatever happens.
+    const failsafe = window.setTimeout(beginFade, 6500);
 
     return () => {
       window.removeEventListener("load", schedule);
