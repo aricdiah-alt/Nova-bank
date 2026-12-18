@@ -20,6 +20,15 @@ export interface Account {
   created_at: string;
 }
 
+export type AppRole = "admin" | "customer";
+
+export interface UserRole {
+  id: string;
+  user_id: string;
+  role: AppRole;
+  created_at: string;
+}
+
 export interface Beneficiary {
   id: string;
   user_id: string;
@@ -88,5 +97,6 @@ export interface Transaction {
   balance_after: number;
   description: string | null;
   counterparty_account_number: string | null;
+  reference?: string;
   created_at: string;
 }
