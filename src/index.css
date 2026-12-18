@@ -9,9 +9,19 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
   font-family: var(--font-sans);
+}
+
+img,
+svg {
+  max-width: 100%;
 }
 
 .nova-gradient {
