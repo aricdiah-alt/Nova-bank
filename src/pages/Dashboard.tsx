@@ -1,0 +1,235 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Bell,
+  CreditCard,
+  Landmark,
+  Loader2,
+  PiggyBank,
+  Wallet,
+} from "lucide-react";
+import { useAuth } from "../lib/auth";
+import { supabase } from "../lib/supabase";
+import { formatUsd } from "../lib/format";
+import type { Account, Transaction } from "../lib/types";
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase || !user) return;
+    let cancelled = false;
+    (async () => {
+      const [accountsRes, txRes, notifRes] = await Promise.all([
+        supabase.from("accounts").select("*").order("account_type"),
+        supabase
+          .from("transactions")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(6),
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("is_read", false),
+      ]);
+      if (cancelled) return;
+      if (accountsRes.error) setError(accountsRes.error.message);
+      setAccounts((accountsRes.data as Account[] | null) ?? []);
+      setTransactions((txRes.data as Transaction[] | null) ?? []);
+      setUnread(notifRes.count ?? 0);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const total = accounts.reduce((sum, a) => sum + Number(a.balance), 0);
+  const firstName =
+    (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0] ??
+    "there";
+
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+            Hi, {firstName} 👋
+          </h1>
+          <p className="mt-1 text-slate-600">
+            Your simulated USD accounts at a glance.
+          </p>
+        </div>
+        <span className="relative rounded-full border border-slate-200 bg-white p-3 text-slate-600 shadow-sm">
+          <Bell className="h-5 w-5" />
+          {unread > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
+              {unread}
+            </span>
+          )}
+        </span>
+      </div>
+
+      <section className="nova-gradient relative mt-7 overflow-hidden rounded-[2rem] p-7 text-white shadow-xl shadow-violet-600/25 sm:p-9">
+        <div className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+        <p className="relative text-sm font-semibold text-white/80">
+          Total balance (USD, simulated)
+        </p>
+        <p className="relative mt-2 text-5xl font-extrabold tracking-tight">
+          {loading ? "—" : formatUsd(total)}
+        </p>
+        <div className="relative mt-7 flex flex-wrap gap-3">
+          <Link
+            to="/app/transfer"
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-violet-700 shadow"
+          >
+            <ArrowLeftRight className="h-4 w-4" /> Transfer
+          </Link>
+          <Link
+            to="/app/cards"
+            className="inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10"
+          >
+            <CreditCard className="h-4 w-4" /> Cards
+          </Link>
+          <Link
+            to="/app/loans"
+            className="inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10"
+          >
+            <Landmark className="h-4 w-4" /> Loans
+          </Link>
+        </div>
+      </section>
+
+      {error && (
+        <p role="alert" className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+          Could not load your accounts: {error}. Make sure db/schema.sql has
+          been run in your Supabase project.
+        </p>
+      )}
+
+      <section className="mt-7 grid gap-5 sm:grid-cols-2">
+        {loading ? (
+          <div className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-7 text-slate-600 shadow-sm sm:col-span-2">
+            <Loader2 className="h-5 w-5 animate-spin text-violet-600" />
+            Loading your accounts…
+          </div>
+        ) : accounts.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-violet-300 bg-white p-7 text-slate-600 shadow-sm sm:col-span-2">
+            No accounts found yet. Accounts are created automatically at
+            sign-up once the database schema is installed — see the README.
+          </div>
+        ) : (
+          accounts.map((account) => {
+            const isChecking = account.account_type === "checking";
+            return (
+              <article
+                key={account.id}
+                className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white ${
+                      isChecking ? "bg-violet-600" : "bg-teal-600"
+                    }`}
+                  >
+                    {isChecking ? (
+                      <Wallet className="h-5 w-5" />
+                    ) : (
+                      <PiggyBank className="h-5 w-5" />
+                    )}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${
+                      account.status === "active"
+                        ? "bg-teal-50 text-teal-700"
+                        : "bg-amber-50 text-amber-700"
+                    }`}
+                  >
+                    {account.status}
+                  </span>
+                </div>
+                <h2 className="mt-4 font-bold text-slate-900 capitalize">
+                  {account.account_type} account
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Account •• {account.account_number.slice(-4)}
+                  {!isChecking &&
+                    ` · ${(Number(account.interest_rate) * 100).toFixed(2)}% APY`}
+                </p>
+                <p className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
+                  {formatUsd(Number(account.balance))}
+                </p>
+              </article>
+            );
+          })
+        )}
+      </section>
+
+      <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">Recent activity</h2>
+          <Link to="/app/history" className="text-sm font-bold text-violet-700 hover:underline">
+            View all
+          </Link>
+        </div>
+        {transactions.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">
+            No transactions yet. Your welcome deposits and transfers will show
+            up here.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-slate-100">
+            {transactions.map((tx) => {
+              const incoming = Number(tx.amount) >= 0;
+              return (
+                <li key={tx.id} className="flex items-center justify-between gap-4 py-3.5">
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                        incoming ? "bg-teal-50 text-teal-700" : "bg-violet-50 text-violet-700"
+                      }`}
+                    >
+                      {incoming ? (
+                        <ArrowDownLeft className="h-5 w-5" />
+                      ) : (
+                        <ArrowUpRight className="h-5 w-5" />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        {tx.description ?? tx.type.replaceAll("_", " ")}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {new Date(tx.created_at).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <p
+                    className={`font-extrabold ${
+                      incoming ? "text-teal-700" : "text-slate-900"
+                    }`}
+                  >
+                    {incoming ? "+" : "−"}
+                    {formatUsd(Math.abs(Number(tx.amount)))}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

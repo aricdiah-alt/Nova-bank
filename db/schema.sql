@@ -1,0 +1,644 @@
+-- ============================================================================
+-- Nova Bank — database setup
+-- A fully SIMULATED USD demo bank. No real money is held or moved.
+--
+-- HOW TO USE
+--   1. Create a brand-new Supabase project (keep it separate from other apps).
+--   2. Open SQL Editor -> New query, paste this whole file, and Run.
+--   3. Copy the project URL + publishable/anon key into .env (see README).
+--   Never put the secret / service-role key in frontend code or .env.
+--
+-- The script is safe to re-run: objects are created if missing and policies
+-- are dropped/recreated. It never grants anonymous access to banking data.
+-- ============================================================================
+
+create extension if not exists pgcrypto;
+
+-- ----------------------------------------------------------------------------
+-- Enums
+-- ----------------------------------------------------------------------------
+do $$ begin create type public.app_role as enum ('admin', 'customer');
+exception when duplicate_object then null; end $$;
+
+do $$ begin create type public.account_type as enum ('checking', 'savings');
+exception when duplicate_object then null; end $$;
+
+do $$ begin create type public.account_status as enum ('active', 'frozen', 'closed');
+exception when duplicate_object then null; end $$;
+
+do $$ begin create type public.transaction_type as enum (
+  'deposit', 'withdrawal', 'transfer_in', 'transfer_out',
+  'loan_disbursement', 'loan_repayment', 'interest', 'fee'
+);
+exception when duplicate_object then null; end $$;
+
+do $$ begin create type public.card_type as enum ('virtual', 'physical');
+exception when duplicate_object then null; end $$;
+
+do $$ begin create type public.card_status as enum ('active', 'frozen', 'cancelled');
+exception when duplicate_object then null; end $$;
+
+do $$ begin create type public.loan_status as enum (
+  'pending', 'approved', 'rejected', 'active', 'paid_off', 'defaulted'
+);
+exception when duplicate_object then null; end $$;
+
+-- ----------------------------------------------------------------------------
+-- Tables
+-- ----------------------------------------------------------------------------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  email text not null,
+  full_name text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.user_roles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  role public.app_role not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, role)
+);
+
+create table if not exists public.accounts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  account_number text not null unique,
+  account_type public.account_type not null,
+  currency text not null default 'USD' check (currency = 'USD'),
+  balance numeric(14, 2) not null default 0 check (balance >= 0),
+  interest_rate numeric(6, 4) not null default 0 check (interest_rate >= 0),
+  status public.account_status not null default 'active',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.transactions (
+  id uuid primary key default gen_random_uuid(),
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  type public.transaction_type not null,
+  -- Signed: positive = money in, negative = money out.
+  amount numeric(14, 2) not null check (amount <> 0),
+  balance_after numeric(14, 2) not null check (balance_after >= 0),
+  description text,
+  counterparty_account_number text,
+  reference text not null default gen_random_uuid()::text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.beneficiaries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  nickname text not null,
+  account_number text not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, account_number)
+);
+
+create table if not exists public.cards (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  card_type public.card_type not null default 'virtual',
+  -- Demo card number only; never store real card numbers like this.
+  card_number text not null,
+  expiry_month int not null check (expiry_month between 1 and 12),
+  expiry_year int not null,
+  cvv text not null,
+  status public.card_status not null default 'active',
+  spending_limit numeric(14, 2) not null default 5000 check (spending_limit >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.loans (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  account_id uuid not null references public.accounts (id) on delete cascade,
+  principal numeric(14, 2) not null check (principal > 0),
+  interest_rate numeric(6, 4) not null default 0.0899 check (interest_rate >= 0),
+  term_months int not null check (term_months between 1 and 60),
+  monthly_payment numeric(14, 2) not null check (monthly_payment > 0),
+  outstanding_balance numeric(14, 2) not null check (outstanding_balance >= 0),
+  purpose text,
+  status public.loan_status not null default 'pending',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.loan_payments (
+  id uuid primary key default gen_random_uuid(),
+  loan_id uuid not null references public.loans (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  amount numeric(14, 2) not null check (amount > 0),
+  due_date date,
+  paid_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null,
+  body text,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists accounts_user_id_idx on public.accounts (user_id);
+create index if not exists transactions_user_created_idx
+  on public.transactions (user_id, created_at desc);
+create index if not exists transactions_account_created_idx
+  on public.transactions (account_id, created_at desc);
+create index if not exists beneficiaries_user_id_idx on public.beneficiaries (user_id);
+create index if not exists cards_user_id_idx on public.cards (user_id);
+create index if not exists loans_user_id_idx on public.loans (user_id);
+create index if not exists loan_payments_loan_id_idx on public.loan_payments (loan_id);
+create index if not exists notifications_user_unread_idx
+  on public.notifications (user_id, is_read, created_at desc);
+create index if not exists user_roles_user_id_idx on public.user_roles (user_id);
+
+-- ----------------------------------------------------------------------------
+-- Helpers
+-- ----------------------------------------------------------------------------
+
+-- Admin check, enforced in the database. Security definer so RLS policies can
+-- use it without recursive policy lookups on user_roles.
+create or replace function public.has_role(_user_id uuid, _role public.app_role)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.user_roles
+    where user_id = _user_id and role = _role
+  );
+$$;
+
+-- Unique 10-digit demo account number.
+create or replace function public.generate_account_number()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  candidate text;
+begin
+  loop
+    candidate := lpad((floor(random() * 9000000000) + 1000000000)::bigint::text, 10, '0');
+    exit when not exists (
+      select 1 from public.accounts where account_number = candidate
+    );
+  end loop;
+  return candidate;
+end;
+$$;
+
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_touch on public.profiles;
+create trigger profiles_touch before update on public.profiles
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists accounts_touch on public.accounts;
+create trigger accounts_touch before update on public.accounts
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists cards_touch on public.cards;
+create trigger cards_touch before update on public.cards
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists loans_touch on public.loans;
+create trigger loans_touch before update on public.loans
+  for each row execute function public.touch_updated_at();
+
+-- ----------------------------------------------------------------------------
+-- New-user setup: profile, seeded checking + savings, virtual card, welcome.
+-- Runs as the trigger owner; the browser can never create balances directly.
+-- ----------------------------------------------------------------------------
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  checking_id uuid;
+  savings_id uuid;
+begin
+  insert into public.profiles (id, email, full_name)
+  values (new.id, new.email, new.raw_user_meta_data ->> 'full_name')
+  on conflict (id) do nothing;
+
+  insert into public.user_roles (user_id, role)
+  values (new.id, 'customer')
+  on conflict (user_id, role) do nothing;
+
+  insert into public.accounts
+    (user_id, account_number, account_type, balance, interest_rate)
+  values (new.id, public.generate_account_number(), 'checking', 2500.00, 0)
+  returning id into checking_id;
+
+  insert into public.accounts
+    (user_id, account_number, account_type, balance, interest_rate)
+  values (new.id, public.generate_account_number(), 'savings', 1000.00, 0.0410)
+  returning id into savings_id;
+
+  insert into public.transactions
+    (account_id, user_id, type, amount, balance_after, description)
+  values
+    (checking_id, new.id, 'deposit', 2500.00, 2500.00, 'Welcome demo deposit'),
+    (savings_id, new.id, 'deposit', 1000.00, 1000.00, 'Welcome demo deposit');
+
+  insert into public.cards
+    (user_id, account_id, card_type, card_number, expiry_month, expiry_year, cvv)
+  values (
+    new.id,
+    checking_id,
+    'virtual',
+    '4242' || lpad((floor(random() * 900000000000) + 100000000000)::bigint::text, 12, '0'),
+    extract(month from now())::int,
+    extract(year from now())::int + 4,
+    lpad((floor(random() * 900) + 100)::int::text, 3, '0')
+  );
+
+  insert into public.notifications (user_id, title, body)
+  values (
+    new.id,
+    'Welcome to Nova Bank 🎉',
+    'Your demo accounts are ready: $2,500 in checking and $1,000 in savings (simulated USD).'
+  );
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ----------------------------------------------------------------------------
+-- Money movement. All balance changes go through these security-definer RPCs,
+-- which validate ownership, status and funds, and update both sides plus the
+-- transaction rows in a single database transaction (all or nothing).
+-- ----------------------------------------------------------------------------
+create or replace function public.transfer_funds(
+  p_from_account_id uuid,
+  p_to_account_number text,
+  p_amount numeric,
+  p_description text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  sender public.accounts%rowtype;
+  recipient public.accounts%rowtype;
+  ref text := gen_random_uuid()::text;
+begin
+  if auth.uid() is null then
+    raise exception 'You must be signed in to transfer.';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Transfer amount must be greater than zero.';
+  end if;
+  p_amount := round(p_amount, 2);
+
+  select * into sender
+  from public.accounts
+  where id = p_from_account_id and user_id = auth.uid()
+  for update;
+  if not found then
+    raise exception 'Source account not found.';
+  end if;
+  if sender.status <> 'active' then
+    raise exception 'Source account is %.', sender.status;
+  end if;
+
+  select * into recipient
+  from public.accounts
+  where account_number = trim(p_to_account_number)
+  for update;
+  if not found then
+    raise exception 'No Nova Bank account found with that account number.';
+  end if;
+  if recipient.id = sender.id then
+    raise exception 'You cannot transfer to the same account.';
+  end if;
+  if recipient.status <> 'active' then
+    raise exception 'Recipient account is %.', recipient.status;
+  end if;
+  if sender.balance < p_amount then
+    raise exception 'Insufficient funds.';
+  end if;
+
+  update public.accounts
+  set balance = balance - p_amount
+  where id = sender.id
+  returning * into sender;
+
+  update public.accounts
+  set balance = balance + p_amount
+  where id = recipient.id
+  returning * into recipient;
+
+  insert into public.transactions
+    (account_id, user_id, type, amount, balance_after, description,
+     counterparty_account_number, reference)
+  values
+    (sender.id, sender.user_id, 'transfer_out', -p_amount, sender.balance,
+     coalesce(nullif(trim(p_description), ''), 'Transfer to ' || recipient.account_number),
+     recipient.account_number, ref),
+    (recipient.id, recipient.user_id, 'transfer_in', p_amount, recipient.balance,
+     coalesce(nullif(trim(p_description), ''), 'Transfer from ' || sender.account_number),
+     sender.account_number, ref);
+
+  if recipient.user_id <> sender.user_id then
+    insert into public.notifications (user_id, title, body)
+    values (
+      recipient.user_id,
+      'Money received',
+      'You received $' || to_char(p_amount, 'FM999,999,990.00') ||
+      ' into your ' || recipient.account_type || ' account (simulated).'
+    );
+  end if;
+
+  return jsonb_build_object(
+    'reference', ref,
+    'from_account_number', sender.account_number,
+    'to_account_number', recipient.account_number,
+    'amount', p_amount,
+    'new_balance', sender.balance
+  );
+end;
+$$;
+
+create or replace function public.simulate_deposit(
+  p_account_id uuid,
+  p_amount numeric,
+  p_description text default 'Simulated deposit'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  acct public.accounts%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'You must be signed in.';
+  end if;
+  if p_amount is null or p_amount <= 0 or p_amount > 100000 then
+    raise exception 'Demo deposits must be between $0.01 and $100,000.';
+  end if;
+  p_amount := round(p_amount, 2);
+
+  select * into acct
+  from public.accounts
+  where id = p_account_id and user_id = auth.uid()
+  for update;
+  if not found then
+    raise exception 'Account not found.';
+  end if;
+  if acct.status <> 'active' then
+    raise exception 'Account is %.', acct.status;
+  end if;
+
+  update public.accounts
+  set balance = balance + p_amount
+  where id = acct.id
+  returning * into acct;
+
+  insert into public.transactions
+    (account_id, user_id, type, amount, balance_after, description)
+  values (acct.id, acct.user_id, 'deposit', p_amount, acct.balance,
+          coalesce(nullif(trim(p_description), ''), 'Simulated deposit'));
+
+  return jsonb_build_object('account_number', acct.account_number,
+                            'new_balance', acct.balance);
+end;
+$$;
+
+create or replace function public.simulate_withdrawal(
+  p_account_id uuid,
+  p_amount numeric,
+  p_description text default 'Simulated withdrawal'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  acct public.accounts%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'You must be signed in.';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'Withdrawal amount must be greater than zero.';
+  end if;
+  p_amount := round(p_amount, 2);
+
+  select * into acct
+  from public.accounts
+  where id = p_account_id and user_id = auth.uid()
+  for update;
+  if not found then
+    raise exception 'Account not found.';
+  end if;
+  if acct.status <> 'active' then
+    raise exception 'Account is %.', acct.status;
+  end if;
+  if acct.balance < p_amount then
+    raise exception 'Insufficient funds.';
+  end if;
+
+  update public.accounts
+  set balance = balance - p_amount
+  where id = acct.id
+  returning * into acct;
+
+  insert into public.transactions
+    (account_id, user_id, type, amount, balance_after, description)
+  values (acct.id, acct.user_id, 'withdrawal', -p_amount, acct.balance,
+          coalesce(nullif(trim(p_description), ''), 'Simulated withdrawal'));
+
+  return jsonb_build_object('account_number', acct.account_number,
+                            'new_balance', acct.balance);
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Row-level security: users see only their own rows; admins see all.
+-- No policies are granted to the anonymous role.
+-- ----------------------------------------------------------------------------
+alter table public.profiles enable row level security;
+alter table public.user_roles enable row level security;
+alter table public.accounts enable row level security;
+alter table public.transactions enable row level security;
+alter table public.beneficiaries enable row level security;
+alter table public.cards enable row level security;
+alter table public.loans enable row level security;
+alter table public.loan_payments enable row level security;
+alter table public.notifications enable row level security;
+
+-- profiles
+drop policy if exists "profiles: read own or admin" on public.profiles;
+create policy "profiles: read own or admin" on public.profiles
+  for select to authenticated
+  using (id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "profiles: update own" on public.profiles;
+create policy "profiles: update own" on public.profiles
+  for update to authenticated
+  using (id = auth.uid())
+  with check (id = auth.uid());
+
+-- user_roles (only admins may change roles)
+drop policy if exists "user_roles: read own or admin" on public.user_roles;
+create policy "user_roles: read own or admin" on public.user_roles
+  for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "user_roles: admin manages" on public.user_roles;
+create policy "user_roles: admin manages" on public.user_roles
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- accounts (balances change only via RPCs above, or by an admin)
+drop policy if exists "accounts: read own or admin" on public.accounts;
+create policy "accounts: read own or admin" on public.accounts
+  for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "accounts: admin manages" on public.accounts;
+create policy "accounts: admin manages" on public.accounts
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- transactions (written only by RPCs / triggers, or by an admin)
+drop policy if exists "transactions: read own or admin" on public.transactions;
+create policy "transactions: read own or admin" on public.transactions
+  for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "transactions: admin manages" on public.transactions;
+create policy "transactions: admin manages" on public.transactions
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- beneficiaries (full CRUD on your own)
+drop policy if exists "beneficiaries: manage own" on public.beneficiaries;
+create policy "beneficiaries: manage own" on public.beneficiaries
+  for all to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'))
+  with check (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+-- cards (read own; update own for freeze/limits; admins manage all)
+drop policy if exists "cards: read own or admin" on public.cards;
+create policy "cards: read own or admin" on public.cards
+  for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "cards: update own" on public.cards;
+create policy "cards: update own" on public.cards
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists "cards: admin manages" on public.cards;
+create policy "cards: admin manages" on public.cards
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- loans (apply as yourself with status pending; admins approve/manage)
+drop policy if exists "loans: read own or admin" on public.loans;
+create policy "loans: read own or admin" on public.loans
+  for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "loans: apply as self" on public.loans;
+create policy "loans: apply as self" on public.loans
+  for insert to authenticated
+  with check (user_id = auth.uid() and status = 'pending');
+
+drop policy if exists "loans: admin manages" on public.loans;
+create policy "loans: admin manages" on public.loans
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- loan_payments
+drop policy if exists "loan_payments: read own or admin" on public.loan_payments;
+create policy "loan_payments: read own or admin" on public.loan_payments
+  for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "loan_payments: admin manages" on public.loan_payments;
+create policy "loan_payments: admin manages" on public.loan_payments
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- notifications (read/mark-read your own; admins may send)
+drop policy if exists "notifications: read own or admin" on public.notifications;
+create policy "notifications: read own or admin" on public.notifications
+  for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+drop policy if exists "notifications: update own" on public.notifications;
+create policy "notifications: update own" on public.notifications
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists "notifications: admin manages" on public.notifications;
+create policy "notifications: admin manages" on public.notifications
+  for all to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- ----------------------------------------------------------------------------
+-- Function permissions: signed-in users only, never anonymous/public.
+-- ----------------------------------------------------------------------------
+revoke execute on function public.has_role(uuid, public.app_role) from public, anon;
+revoke execute on function public.generate_account_number() from public, anon, authenticated;
+revoke execute on function public.transfer_funds(uuid, text, numeric, text) from public, anon;
+revoke execute on function public.simulate_deposit(uuid, numeric, text) from public, anon;
+revoke execute on function public.simulate_withdrawal(uuid, numeric, text) from public, anon;
+
+grant execute on function public.has_role(uuid, public.app_role) to authenticated;
+grant execute on function public.transfer_funds(uuid, text, numeric, text) to authenticated;
+grant execute on function public.simulate_deposit(uuid, numeric, text) to authenticated;
+grant execute on function public.simulate_withdrawal(uuid, numeric, text) to authenticated;
+
+-- ============================================================================
+-- MAKE YOURSELF ADMIN (run once, after signing up in the app):
+--
+--   insert into public.user_roles (user_id, role)
+--   select id, 'admin' from auth.users where email = 'you@example.com'
+--   on conflict (user_id, role) do nothing;
+-- ============================================================================
