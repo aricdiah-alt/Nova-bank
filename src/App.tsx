@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell";
+import Preloader from "./components/Preloader";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Admin from "./pages/Admin";
 import AuthPage from "./pages/AuthPage";
@@ -9,7 +10,9 @@ import Placeholder from "./pages/Placeholder";
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <Preloader />
+      <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/signup" element={<AuthPage mode="signup" />} />
@@ -84,6 +87,7 @@ export default function App() {
           />
         }
       />
-    </Routes>
+      </Routes>
+    </>
   );
 }

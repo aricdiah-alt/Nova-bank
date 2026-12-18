@@ -1,19 +1,28 @@
 import { Link } from "react-router-dom";
-import { Sparkles } from "lucide-react";
 
-export default function Logo({ dark = false }: { dark?: boolean }) {
+export const NOVA_BANK_LOGO_URL =
+  "https://res.cloudinary.com/icermkml/image/upload/f_auto,q_auto/1007111888";
+
+export default function Logo() {
   return (
     <Link
       to="/"
-      className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 sm:gap-2.5"
+      aria-label="Nova Bank home"
+      className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
     >
-      <span className="nova-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg shadow-violet-600/25 sm:h-10 sm:w-10">
-        <Sparkles className="h-5 w-5" strokeWidth={2.4} />
-      </span>
-      <span
-        className={`text-lg font-extrabold tracking-tight whitespace-nowrap sm:text-xl ${dark ? "text-white" : "text-slate-900"}`}
-      >
-        Nova<span className="nova-gradient-text">Bank</span>
+      {/* The supplied logo is navy/gold on white, so it sits in a white
+          rounded container — clean on the white header/footer and with no
+          hard box edges if it ever sits on the gradient. */}
+      <span className="inline-flex shrink-0 items-center overflow-hidden rounded-xl bg-white px-1.5 py-0.5 shadow-sm ring-1 ring-slate-200/70">
+        <img
+          src={NOVA_BANK_LOGO_URL}
+          alt="Nova Bank"
+          width={1774}
+          height={887}
+          className="h-9 w-auto max-w-[7.5rem] object-contain min-[430px]:h-10 sm:h-12 sm:max-w-none"
+          loading="eager"
+          decoding="async"
+        />
       </span>
       <span className="hidden shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold tracking-wide text-amber-800 uppercase min-[400px]:inline-block">
         Demo
