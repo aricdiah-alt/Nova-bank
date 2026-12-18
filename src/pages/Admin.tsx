@@ -29,7 +29,7 @@ export default function Admin() {
             </h1>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
               This area needs the <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">admin</code> role
-              in the database. Grant it with the SQL snippet in the README —
+              in the database. Grant it with the SQL snippet in the README:
               it is enforced by row-level security, not just hidden in the UI.
             </p>
           </div>

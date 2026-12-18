@@ -8,7 +8,6 @@ import {
   PiggyBank,
   ShieldCheck,
   Wallet,
-  Zap,
 } from "lucide-react";
 import Logo from "../components/Logo";
 
@@ -16,19 +15,19 @@ const FEATURES = [
   {
     icon: Wallet,
     title: "Checking & savings",
-    text: "Open a USD checking account for everyday spending and a savings account that earns interest — both created the moment you sign up.",
+    text: "Open a USD checking account for everyday spending and a savings account that earns interest, both created the moment you sign up.",
     chip: "bg-violet-100 text-violet-700",
   },
   {
     icon: ArrowLeftRight,
     title: "Instant transfers",
-    text: "Send simulated dollars to any Nova Bank account number in seconds, save beneficiaries, and track every movement in your history.",
+    text: "Send dollars to any Nova Bank account number in seconds, save beneficiaries, and track every movement in your history.",
     chip: "bg-teal-100 text-teal-700",
   },
   {
     icon: CreditCard,
     title: "Cards you control",
-    text: "Virtual and physical-style cards with freeze/unfreeze, spending limits and instant detail reveal — all from your dashboard.",
+    text: "Virtual and physical-style cards with freeze/unfreeze, spending limits and instant detail reveal, all from your dashboard.",
     chip: "bg-fuchsia-100 text-fuchsia-700",
   },
   {
@@ -40,13 +39,13 @@ const FEATURES = [
   {
     icon: PiggyBank,
     title: "Grow your balance",
-    text: "Savings interest, goal-friendly account separation and a clear view of where every simulated dollar sits.",
+    text: "Savings interest, goal-friendly account separation and a clear view of where every dollar sits.",
     chip: "bg-emerald-100 text-emerald-700",
   },
   {
     icon: ShieldCheck,
     title: "Private by design",
-    text: "Row-level security in the database means your accounts and transactions are visible only to you — never to other users.",
+    text: "Row-level security in the database means your accounts and transactions are visible only to you, never to other users.",
     chip: "bg-sky-100 text-sky-700",
   },
 ];
@@ -90,20 +89,20 @@ export default function Landing() {
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-5 sm:py-16 lg:grid-cols-2 lg:gap-12 lg:px-8 lg:py-24">
           <div className="min-w-0 text-white">
             <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-[11px] font-bold tracking-wide uppercase sm:text-xs">
-              <Zap className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Simulated USD banking demo</span>
+              <Landmark className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">USD banking, beautifully simple</span>
             </span>
             <h1 className="mt-5 text-[2rem] leading-[1.08] font-extrabold tracking-tight text-balance sm:mt-6 sm:text-5xl lg:text-6xl">
               Banking that feels like the future, in dollars.
             </h1>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-white/85 sm:mt-5 sm:text-lg">
               Checking, savings, cards, loans and instant transfers in one
-              colourful dashboard. Sign up and start with demo money in your
-              account — no real funds, ever.
+              colourful dashboard. Open your account in minutes and manage
+              your dollars with confidence.
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center">
               <Link to="/signup" className={primaryCta}>
-                Create free demo account
+                Create free account
                 <ArrowRight className="h-5 w-5 shrink-0" />
               </Link>
               <Link
@@ -114,12 +113,12 @@ export default function Landing() {
               </Link>
             </div>
             <p className="mt-5 text-sm leading-relaxed text-white/70">
-              New accounts start with $2,500 in checking and $1,000 in savings
-              (simulated).
+              New accounts start with $2,500 in checking and $1,000 in
+              savings.
             </p>
           </div>
 
-          {/* Demo balance card */}
+          {/* Balance card */}
           <div className="relative mx-auto w-full min-w-0 max-w-md lg:mx-0 lg:justify-self-end">
             <div className="rounded-[1.75rem] bg-white p-5 shadow-2xl sm:rounded-[2rem] sm:p-7">
               <div className="flex items-center justify-between gap-3">
@@ -170,7 +169,7 @@ export default function Landing() {
                 </div>
               </div>
               <p className="mt-5 text-center text-xs leading-relaxed text-slate-400">
-                Example balances — your demo account starts exactly like this.
+                Your new account starts exactly like this.
               </p>
             </div>
           </div>
@@ -184,8 +183,8 @@ export default function Landing() {
           <span className="nova-gradient-text">in one app</span>
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-center leading-relaxed text-slate-600">
-          Nova Bank is a full-featured demo of a USD digital bank. Explore the
-          complete experience with simulated money.
+          Nova Bank brings your USD accounts, cards and loans together.
+          Explore the complete experience in one place.
         </p>
         <div className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, text, chip }) => (
@@ -219,12 +218,12 @@ export default function Landing() {
               <h3 className="mt-4 text-2xl font-extrabold">Nova Checking</h3>
               <p className="mt-2 leading-relaxed text-white/85">
                 Your everyday USD account for transfers, card spending and loan
-                repayments. Starts with a $2,500 simulated balance.
+                repayments. Starts with a $2,500 balance.
               </p>
               <ul className="mt-6 space-y-2.5 text-sm leading-relaxed font-medium">
                 <li>• Instant transfers to any Nova account</li>
                 <li>• Linked debit card controls</li>
-                <li>• No monthly demo fees</li>
+                <li>• No monthly account fees</li>
               </ul>
             </div>
             <div className="min-w-0 rounded-[1.75rem] border border-teal-200 bg-white p-6 shadow-sm sm:rounded-[2rem] sm:p-8">
@@ -233,14 +232,14 @@ export default function Landing() {
                 Nova Savings
               </h3>
               <p className="mt-2 leading-relaxed text-slate-600">
-                Park simulated dollars and watch them grow at 4.10% APY.
-                Starts with a $1,000 simulated balance.
+                Park your dollars and watch them grow at 4.10% APY.
+                Starts with a $1,000 balance.
               </p>
               <ul className="mt-6 space-y-2.5 text-sm leading-relaxed font-medium text-slate-700">
                 <li className="flex items-start gap-2">
                   <BadgePercent className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
                   <span>
-                    4.10% annual percentage yield (demo rate)
+                    4.10% annual percentage yield
                   </span>
                 </li>
                 <li>• Move money to checking any time</li>
@@ -251,7 +250,7 @@ export default function Landing() {
 
           <div className="mt-10 flex justify-center sm:mt-14">
             <Link to="/signup" className={primaryCtaOnLight}>
-              Open your demo account
+              Open your account
               <ArrowRight className="h-5 w-5 shrink-0" />
             </Link>
           </div>
@@ -262,9 +261,8 @@ export default function Landing() {
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-5 lg:px-8">
           <Logo />
           <p className="max-w-xl text-sm leading-relaxed text-slate-500">
-            Nova Bank is a demonstration product. All balances, cards, loans
-            and transfers are simulated in USD — no real money is held, moved
-            or owed, and Nova Bank is not a licensed bank.
+            Nova Bank is a demonstration product. Balances and transactions
+            are simulated; no real funds are held or moved.
           </p>
         </div>
       </footer>

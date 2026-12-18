@@ -25,7 +25,7 @@ export default function App() {
             element={
               <Placeholder
                 title="Accounts"
-                description="Phase 2 will list your checking and savings accounts with full account numbers, simulated deposits and withdrawals, and account settings."
+                description="Phase 2 will list your checking and savings accounts with full account numbers, deposits and withdrawals, and account settings."
               />
             }
           />

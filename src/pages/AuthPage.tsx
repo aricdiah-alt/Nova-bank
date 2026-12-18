@@ -30,7 +30,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
       if (mode === "signup") {
         await signUp(email.trim(), password, fullName.trim());
         setNotice(
-          "Account created. If email confirmation is enabled in Supabase, confirm your email, then log in. Your demo checking ($2,500) and savings ($1,000) accounts are created automatically.",
+          "Account created. If email confirmation is enabled in Supabase, confirm your email, then log in. Your checking ($2,500) and savings ($1,000) accounts are created automatically.",
         );
       } else {
         await signIn(email.trim(), password);
@@ -57,12 +57,12 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
         ) : (
           <div className="w-full max-w-md rounded-[2rem] border border-slate-200 bg-white p-8 shadow-xl shadow-violet-600/5">
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-              {mode === "signup" ? "Open your demo account" : "Welcome back"}
+              {mode === "signup" ? "Open your account" : "Welcome back"}
             </h1>
             <p className="mt-2 text-sm text-slate-600">
               {mode === "signup"
-                ? "Start with $2,500 in checking and $1,000 in savings — simulated USD."
-                : "Log in to your Nova Bank demo dashboard."}
+                ? "Start with $2,500 in checking and $1,000 in savings."
+                : "Log in to your Nova Bank dashboard."}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-7 space-y-4">
@@ -131,7 +131,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                 className="nova-gradient flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 font-bold text-white shadow-lg shadow-violet-600/25 transition hover:opacity-95 disabled:opacity-60"
               >
                 {submitting && <Loader2 className="h-5 w-5 animate-spin" />}
-                {mode === "signup" ? "Create demo account" : "Log in"}
+                {mode === "signup" ? "Create account" : "Log in"}
               </button>
             </form>
 
@@ -147,13 +147,13 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                 <>
                   New to Nova Bank?{" "}
                   <Link to="/signup" className="font-bold text-violet-700 hover:underline">
-                    Open a demo account
+                    Open an account
                   </Link>
                 </>
               )}
             </p>
             <p className="mt-4 text-center text-xs text-slate-400">
-              Demo only — simulated USD, no real money.
+              Your dollars, secured with row-level protection.
             </p>
           </div>
         )}

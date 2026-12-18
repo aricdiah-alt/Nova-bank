@@ -72,7 +72,7 @@ export default function Preloader() {
         <div className="nova-preloader-bar h-full rounded-full" />
       </div>
       <p className="text-xs font-semibold tracking-widest text-slate-500 uppercase">
-        Loading your demo bank…
+        Loading Nova Bank…
       </p>
     </div>
   );

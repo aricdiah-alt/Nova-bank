@@ -65,7 +65,7 @@ export default function Dashboard() {
             Hi, {firstName} 👋
           </h1>
           <p className="mt-1 text-slate-600">
-            Your simulated USD accounts at a glance.
+            Your USD accounts at a glance.
           </p>
         </div>
         <span className="relative rounded-full border border-slate-200 bg-white p-3 text-slate-600 shadow-sm">
@@ -81,10 +81,10 @@ export default function Dashboard() {
       <section className="nova-gradient relative mt-7 overflow-hidden rounded-[2rem] p-7 text-white shadow-xl shadow-violet-600/25 sm:p-9">
         <div className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
         <p className="relative text-sm font-semibold text-white/80">
-          Total balance (USD, simulated)
+          Total balance (USD)
         </p>
         <p className="relative mt-2 text-5xl font-extrabold tracking-tight">
-          {loading ? "—" : formatUsd(total)}
+          {loading ? "…" : formatUsd(total)}
         </p>
         <div className="relative mt-7 flex flex-wrap gap-3">
           <Link
@@ -124,7 +124,7 @@ export default function Dashboard() {
         ) : accounts.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-violet-300 bg-white p-7 text-slate-600 shadow-sm sm:col-span-2">
             No accounts found yet. Accounts are created automatically at
-            sign-up once the database schema is installed — see the README.
+            sign-up once the database schema is installed. See the README.
           </div>
         ) : (
           accounts.map((account) => {

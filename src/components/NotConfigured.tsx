@@ -1,9 +1,9 @@
-import { DatabaseZap } from "lucide-react";
+import { Database } from "lucide-react";
 
 export default function NotConfigured() {
   return (
     <div className="mx-auto max-w-md rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center shadow-sm">
-      <DatabaseZap className="mx-auto h-10 w-10 text-amber-600" />
+      <Database className="mx-auto h-10 w-10 text-amber-600" />
       <h2 className="mt-3 text-lg font-bold text-slate-900">
         Supabase not configured yet
       </h2>

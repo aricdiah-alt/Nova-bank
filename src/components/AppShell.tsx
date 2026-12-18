@@ -71,7 +71,7 @@ export default function AppShell() {
           </button>
         </div>
         <p className="mt-4 text-center text-[11px] text-slate-400">
-          Nova Bank demo — simulated USD, no real money.
+          Nova Bank. Your money, in dollars.
         </p>
       </aside>
 
