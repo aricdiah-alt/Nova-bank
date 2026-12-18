@@ -1,0 +1,95 @@
+import { requireSupabase } from "./supabase";
+import type { Account, TransactionType } from "./types";
+
+/** Load the signed-in user's accounts (RLS scopes rows to the owner). */
+export async function fetchAccounts(): Promise<Account[]> {
+  const { data, error } = await requireSupabase()
+    .from("accounts")
+    .select("*")
+    .order("account_type");
+  if (error) throw error;
+  return (data as Account[] | null) ?? [];
+}
+
+/**
+ * Parse a user-typed amount. Returns null when the value is not a
+ * positive amount with at most two decimal places.
+ */
+export function parseAmount(raw: string): number | null {
+  const cleaned = raw.replace(/[$,\s]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return Math.round(value * 100) / 100;
+}
+
+/** Turn a Supabase/Postgres error into a friendly message. */
+export function friendlyError(err: unknown): string {
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === "object" && err !== null && "message" in err
+        ? String((err as { message: unknown }).message)
+        : "Something went wrong. Please try again.";
+  const lower = message.toLowerCase();
+  if (lower.includes("insufficient funds")) {
+    return "Insufficient funds for this amount. Check your balance and try a smaller amount.";
+  }
+  if (lower.includes("no nova bank account found")) {
+    return "No Nova Bank account found with that account number. Check the number and try again.";
+  }
+  if (lower.includes("same account")) {
+    return "You cannot transfer to the same account. Choose a different destination.";
+  }
+  if (lower.includes("must be between")) {
+    return "Amounts must be between $0.01 and $100,000.";
+  }
+  if (lower.includes("greater than zero")) {
+    return "Enter an amount greater than zero.";
+  }
+  if (lower.includes("account is frozen") || lower.includes("is frozen")) {
+    return "This account is frozen, so money cannot move right now.";
+  }
+  if (lower.includes("account is closed") || lower.includes("is closed")) {
+    return "This account is closed, so money cannot move.";
+  }
+  if (lower.includes("duplicate") || lower.includes("unique")) {
+    return "That account number is already saved in your beneficiaries.";
+  }
+  if (lower.includes("permission denied")) {
+    return "Permission denied. Make sure db/schema.sql has been run in your Supabase project.";
+  }
+  return message;
+}
+
+export const TRANSACTION_LABELS: Record<TransactionType, string> = {
+  deposit: "Deposit",
+  withdrawal: "Withdrawal",
+  transfer_in: "Transfer received",
+  transfer_out: "Transfer sent",
+  loan_disbursement: "Loan received",
+  loan_repayment: "Loan repayment",
+  interest: "Interest",
+  fee: "Fee",
+};
+
+export function formatTxDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export function formatTxDateTime(iso: string): string {
+  const date = new Date(iso);
+  return `${formatTxDate(iso)}, ${date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  })}`;
+}
+
+export function accountLabel(account: Account): string {
+  const name = account.account_type === "checking" ? "Checking" : "Savings";
+  return `${name} account •• ${account.account_number.slice(-4)}`;
+}

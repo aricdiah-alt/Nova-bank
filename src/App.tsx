@@ -2,11 +2,14 @@ import { Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell";
 import Preloader from "./components/Preloader";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Accounts from "./pages/Accounts";
 import Admin from "./pages/Admin";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
+import History from "./pages/History";
 import Landing from "./pages/Landing";
 import Placeholder from "./pages/Placeholder";
+import Transfer from "./pages/Transfer";
 
 export default function App() {
   return (
@@ -20,24 +23,8 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/app" element={<AppShell />}>
           <Route index element={<Dashboard />} />
-          <Route
-            path="accounts"
-            element={
-              <Placeholder
-                title="Accounts"
-                description="Phase 2 will list your checking and savings accounts with full account numbers, deposits and withdrawals, and account settings."
-              />
-            }
-          />
-          <Route
-            path="transfer"
-            element={
-              <Placeholder
-                title="Transfer"
-                description="Phase 2 will add instant transfers between your own accounts and to other Nova Bank users by account number, with saved beneficiaries. Transfers already run atomically in the database."
-              />
-            }
-          />
+          <Route path="accounts" element={<Accounts />} />
+          <Route path="transfer" element={<Transfer />} />
           <Route
             path="cards"
             element={
@@ -56,15 +43,7 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="history"
-            element={
-              <Placeholder
-                title="History"
-                description="Phase 2 will add your full transaction history with search and filters across all accounts."
-              />
-            }
-          />
+          <Route path="history" element={<History />} />
           <Route
             path="settings"
             element={

@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDownLeft,
+  ArrowDownToLine,
   ArrowLeftRight,
   ArrowUpRight,
   Bell,
-  CreditCard,
-  Landmark,
+  History,
   Loader2,
   PiggyBank,
   Wallet,
@@ -89,21 +89,21 @@ export default function Dashboard() {
         <div className="relative mt-7 flex flex-wrap gap-3">
           <Link
             to="/app/transfer"
-            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-violet-700 shadow"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-violet-700 shadow"
           >
             <ArrowLeftRight className="h-4 w-4" /> Transfer
           </Link>
           <Link
-            to="/app/cards"
-            className="inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10"
+            to="/app/accounts"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10"
           >
-            <CreditCard className="h-4 w-4" /> Cards
+            <ArrowDownToLine className="h-4 w-4" /> Add funds
           </Link>
           <Link
-            to="/app/loans"
-            className="inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10"
+            to="/app/history"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10"
           >
-            <Landmark className="h-4 w-4" /> Loans
+            <History className="h-4 w-4" /> History
           </Link>
         </div>
       </section>

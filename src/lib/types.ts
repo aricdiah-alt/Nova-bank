@@ -20,11 +20,29 @@ export interface Account {
   created_at: string;
 }
 
+export interface Beneficiary {
+  id: string;
+  user_id: string;
+  nickname: string;
+  account_number: string;
+  created_at: string;
+}
+
+export type TransactionType =
+  | "deposit"
+  | "withdrawal"
+  | "transfer_in"
+  | "transfer_out"
+  | "loan_disbursement"
+  | "loan_repayment"
+  | "interest"
+  | "fee";
+
 export interface Transaction {
   id: string;
   account_id: string;
   user_id: string;
-  type: "deposit" | "withdrawal" | "transfer_in" | "transfer_out" | "loan_disbursement" | "loan_repayment" | "interest" | "fee";
+  type: TransactionType;
   amount: number;
   balance_after: number;
   description: string | null;
