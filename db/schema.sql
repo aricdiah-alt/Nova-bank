@@ -642,3 +642,17 @@ grant execute on function public.simulate_withdrawal(uuid, numeric, text) to aut
 --   select id, 'admin' from auth.users where email = 'you@example.com'
 --   on conflict (user_id, role) do nothing;
 -- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- Table privileges for signed-in users (RLS above restricts rows per user;
+-- balances/transactions remain read-only, money moves only via the RPCs).
+-- ----------------------------------------------------------------------------
+grant select, update on public.profiles to authenticated;
+grant select on public.user_roles to authenticated;
+grant select on public.accounts to authenticated;
+grant select on public.transactions to authenticated;
+grant select, insert, update, delete on public.beneficiaries to authenticated;
+grant select, update on public.cards to authenticated;
+grant select, insert on public.loans to authenticated;
+grant select on public.loan_payments to authenticated;
+grant select, update on public.notifications to authenticated;
