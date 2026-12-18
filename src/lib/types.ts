@@ -38,6 +38,47 @@ export type TransactionType =
   | "interest"
   | "fee";
 
+export type CardType = "virtual" | "physical";
+export type CardStatus = "active" | "frozen" | "cancelled";
+
+export interface BankCard {
+  id: string;
+  user_id: string;
+  account_id: string;
+  card_type: CardType;
+  card_number: string;
+  expiry_month: number;
+  expiry_year: number;
+  cvv: string;
+  status: CardStatus;
+  spending_limit: number;
+  created_at: string;
+}
+
+export type LoanStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "active"
+  | "paid_off"
+  | "defaulted";
+
+export interface Loan {
+  id: string;
+  user_id: string;
+  account_id: string;
+  principal: number;
+  interest_rate: number;
+  term_months: number;
+  monthly_payment: number;
+  outstanding_balance: number;
+  purpose: string | null;
+  status: LoanStatus;
+  approved_at: string | null;
+  next_due_date: string | null;
+  created_at: string;
+}
+
 export interface Transaction {
   id: string;
   account_id: string;

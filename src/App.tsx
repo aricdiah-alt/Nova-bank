@@ -6,7 +6,9 @@ import Accounts from "./pages/Accounts";
 import Admin from "./pages/Admin";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
+import Cards from "./pages/Cards";
 import History from "./pages/History";
+import Loans from "./pages/Loans";
 import Landing from "./pages/Landing";
 import Placeholder from "./pages/Placeholder";
 import Transfer from "./pages/Transfer";
@@ -25,24 +27,8 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="accounts" element={<Accounts />} />
           <Route path="transfer" element={<Transfer />} />
-          <Route
-            path="cards"
-            element={
-              <Placeholder
-                title="Cards"
-                description="Phase 3 will add virtual and physical-style cards with freeze/unfreeze, spending limits and secure detail reveal."
-              />
-            }
-          />
-          <Route
-            path="loans"
-            element={
-              <Placeholder
-                title="Loans"
-                description="Phase 3 will add loan applications, approval status, repayment schedules and repayments from your checking account."
-              />
-            }
-          />
+          <Route path="cards" element={<Cards />} />
+          <Route path="loans" element={<Loans />} />
           <Route path="history" element={<History />} />
           <Route
             path="settings"
