@@ -109,6 +109,20 @@ export default function Statement() {
   const monthLabel =
     months.find((m) => m.value === month)?.label ?? month;
 
+  // Statements always print in light mode, whatever the screen theme.
+  function handlePrint() {
+    const root = document.documentElement;
+    const wasDark = root.classList.contains("dark");
+    if (wasDark) root.classList.remove("dark");
+    const restore = () => {
+      if (wasDark) root.classList.add("dark");
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    window.setTimeout(restore, 1000);
+  }
+
   return (
     <div>
       <div className="print:hidden">
@@ -128,12 +142,12 @@ export default function Statement() {
       {loading ? (
         <SkeletonRows rows={2} />
       ) : accounts.length === 0 ? (
-        <p className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 text-slate-600 shadow-sm">
+        <p className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-slate-600 dark:text-slate-300 shadow-sm">
           No accounts found yet, so there is no statement to show.
         </p>
       ) : (
         <>
-          <div className="mt-7 grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-3 sm:p-6 print:hidden">
+          <div className="mt-7 grid gap-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:grid-cols-3 sm:p-6 print:hidden">
             <div>
               <label htmlFor="statement-account" className={labelClass}>
                 Account
@@ -171,7 +185,7 @@ export default function Statement() {
             <div className="flex items-end">
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrint}
                 className={`${primaryButtonClass} w-full sm:w-auto`}
               >
                 <Printer className="h-5 w-5" />
@@ -180,56 +194,56 @@ export default function Statement() {
             </div>
           </div>
 
-          <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 print:border-none print:shadow-none">
+          <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-7 print:border-none print:shadow-none">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-extrabold text-slate-900">
+                <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
                   {account ? accountLabel(account) : "Account"} statement
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {monthLabel}
                   {account
                     ? ` · Account number ${account.account_number}`
                     : ""}
                 </p>
               </div>
-              <p className="text-sm font-bold tracking-widest text-slate-400 uppercase">
+              <p className="text-sm font-bold tracking-widest text-slate-400 dark:text-slate-500 uppercase">
                 Nova Bank
               </p>
             </div>
 
             <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <dt className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
+                <dt className="text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Opening balance
                 </dt>
-                <dd className="mt-1 text-lg font-extrabold text-slate-900">
+                <dd className="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {openingBalance === null
                     ? "No activity"
                     : formatUsd(openingBalance)}
                 </dd>
               </div>
-              <div className="rounded-2xl bg-teal-50 p-4">
-                <dt className="text-xs font-bold tracking-wide text-teal-700 uppercase">
+              <div className="rounded-2xl bg-teal-50 dark:bg-teal-950 p-4">
+                <dt className="text-xs font-bold tracking-wide text-teal-700 dark:text-teal-300 uppercase">
                   Money in
                 </dt>
-                <dd className="mt-1 text-lg font-extrabold text-teal-800">
+                <dd className="mt-1 text-lg font-extrabold text-teal-800 dark:text-teal-300">
                   {formatUsd(moneyIn)}
                 </dd>
               </div>
-              <div className="rounded-2xl bg-violet-50 p-4">
-                <dt className="text-xs font-bold tracking-wide text-violet-700 uppercase">
+              <div className="rounded-2xl bg-violet-50 dark:bg-violet-950 p-4">
+                <dt className="text-xs font-bold tracking-wide text-violet-700 dark:text-violet-300 uppercase">
                   Money out
                 </dt>
-                <dd className="mt-1 text-lg font-extrabold text-violet-800">
+                <dd className="mt-1 text-lg font-extrabold text-violet-800 dark:text-violet-300">
                   {formatUsd(moneyOut)}
                 </dd>
               </div>
-              <div className="rounded-2xl bg-slate-50 p-4">
-                <dt className="text-xs font-bold tracking-wide text-slate-500 uppercase">
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
+                <dt className="text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
                   Closing balance
                 </dt>
-                <dd className="mt-1 text-lg font-extrabold text-slate-900">
+                <dd className="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {closingBalance === null
                     ? "No activity"
                     : formatUsd(closingBalance)}
@@ -240,11 +254,11 @@ export default function Statement() {
             {loadingTx ? (
               <SkeletonRows rows={2} />
             ) : transactions.length === 0 ? (
-              <p className="mt-6 rounded-2xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">
+              <p className="mt-6 rounded-2xl bg-slate-50 dark:bg-slate-800 px-4 py-6 text-center text-sm text-slate-600 dark:text-slate-300">
                 No transactions on this account in {monthLabel}.
               </p>
             ) : (
-              <ul className="mt-4 divide-y divide-slate-100">
+              <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
                 {transactions.map((tx) => (
                   <TransactionRow key={tx.id} tx={tx} />
                 ))}

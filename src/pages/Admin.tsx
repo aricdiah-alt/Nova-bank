@@ -121,19 +121,19 @@ function statusBadgeClass(status: string): string {
   switch (status) {
     case "active":
     case "paid_off":
-      return "bg-teal-50 text-teal-700";
+      return "bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300";
     case "pending":
     case "approved":
-      return "bg-amber-50 text-amber-700";
+      return "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300";
     case "frozen":
-      return "bg-sky-50 text-sky-700";
+      return "bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300";
     case "rejected":
     case "cancelled":
     case "closed":
     case "defaulted":
-      return "bg-rose-50 text-rose-700";
+      return "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300";
     default:
-      return "bg-slate-100 text-slate-600";
+      return "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300";
   }
 }
 
@@ -157,23 +157,23 @@ function StatCard({
   detail: string;
 }) {
   return (
-    <div className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-xs font-extrabold tracking-wide text-slate-500 uppercase">
+    <div className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <p className="text-xs font-extrabold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
         {label}
       </p>
-      <p className="mt-2 truncate text-2xl font-extrabold text-slate-900 sm:text-3xl">
+      <p className="mt-2 truncate text-2xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-3xl">
         {value}
       </p>
-      <p className="mt-1 text-sm text-slate-500">{detail}</p>
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{detail}</p>
     </div>
   );
 }
 
 function EmptyState({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
-      <p className="font-extrabold text-slate-900">{title}</p>
-      <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{body}</p>
+    <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 text-center">
+      <p className="font-extrabold text-slate-900 dark:text-slate-100">{title}</p>
+      <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">{body}</p>
     </div>
   );
 }
@@ -197,7 +197,7 @@ function SearchField({
         {label}
       </label>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
         <input
           id={id}
           type="search"
@@ -212,7 +212,7 @@ function SearchField({
 }
 
 const selectClass =
-  "min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base font-semibold text-slate-700 shadow-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200 sm:w-auto";
+  "min-h-12 w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-base font-semibold text-slate-700 dark:text-slate-300 shadow-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200 sm:w-auto";
 
 const smallButtonClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -700,8 +700,8 @@ export default function Admin() {
           />
         </div>
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="text-lg font-extrabold text-slate-900">
+        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
             Balances by account type
           </h2>
           <div className="mt-5 space-y-4">
@@ -711,12 +711,12 @@ export default function Admin() {
             ].map((row) => (
               <div key={row.label}>
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <span className="font-bold text-slate-700">{row.label}</span>
-                  <span className="font-extrabold text-slate-900">
+                  <span className="font-bold text-slate-700 dark:text-slate-300">{row.label}</span>
+                  <span className="font-extrabold text-slate-900 dark:text-slate-100">
                     {formatUsd(row.value)}
                   </span>
                 </div>
-                <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
                     className="nova-gradient h-full rounded-full"
                     style={{
@@ -740,28 +740,28 @@ export default function Admin() {
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="text-lg font-extrabold text-slate-900">
+          <section className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
               Recent sign-ups
             </h2>
             {data.profiles.length === 0 ? (
-              <p className="mt-4 text-sm text-slate-500">No users yet.</p>
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">No users yet.</p>
             ) : (
-              <ul className="mt-3 divide-y divide-slate-100">
+              <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
                 {data.profiles.slice(0, 5).map((profile) => (
                   <li
                     key={profile.id}
                     className="flex items-center justify-between gap-3 py-3"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
+                      <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                         {profile.full_name?.trim() || profile.email}
                       </p>
-                      <p className="truncate text-xs text-slate-500">
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                         {profile.email}
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-slate-500">
+                    <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {formatTxDate(profile.created_at)}
                     </span>
                   </li>
@@ -770,16 +770,16 @@ export default function Admin() {
             )}
           </section>
 
-          <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="text-lg font-extrabold text-slate-900">
+          <section className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
               Recent transactions
             </h2>
             {data.recentTransactions.length === 0 ? (
-              <p className="mt-4 text-sm text-slate-500">
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
                 No transactions yet.
               </p>
             ) : (
-              <ul className="mt-2 divide-y divide-slate-100">
+              <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
                 {data.recentTransactions.slice(0, 5).map((tx) => {
                   const account = accountById.get(tx.account_id);
                   return (
@@ -840,22 +840,22 @@ export default function Admin() {
                       setSelectedUserId(selected ? null : profile.id)
                     }
                     aria-expanded={selected}
-                    className={`min-h-11 w-full rounded-3xl border bg-white p-5 text-left shadow-sm transition hover:border-violet-300 ${selected ? "border-violet-500 ring-2 ring-violet-200" : "border-slate-200"}`}
+                    className={`min-h-11 w-full rounded-3xl border bg-white dark:bg-slate-900 p-5 text-left shadow-sm transition hover:border-violet-300 dark:hover:border-violet-700 ${selected ? "border-violet-500 ring-2 ring-violet-200 dark:ring-violet-800" : "border-slate-200 dark:border-slate-800"}`}
                   >
                     <span className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
-                        <span className="block truncate font-extrabold text-slate-900">
+                        <span className="block truncate font-extrabold text-slate-900 dark:text-slate-100">
                           {profile.full_name?.trim() || profile.email}
                         </span>
-                        <span className="block truncate text-sm text-slate-500">
+                        <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
                           {profile.email}
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className="block font-extrabold text-slate-900">
+                        <span className="block font-extrabold text-slate-900 dark:text-slate-100">
                           {formatUsd(balance)}
                         </span>
-                        <span className="block text-xs text-slate-500">
+                        <span className="block text-xs text-slate-500 dark:text-slate-400">
                           Joined {formatTxDate(profile.created_at)}
                         </span>
                       </span>
@@ -864,7 +864,7 @@ export default function Admin() {
                       {roles.map((role) => (
                         <span
                           key={role}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-wide uppercase ${role === "admin" ? "bg-violet-100 text-violet-700" : "bg-slate-100 text-slate-600"}`}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-wide uppercase ${role === "admin" ? "bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}
                         >
                           {role}
                         </span>
@@ -878,13 +878,13 @@ export default function Admin() {
         )}
 
         {selectedUser && (
-          <section className="rounded-3xl border border-violet-200 bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-3xl border border-violet-200 dark:border-violet-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="truncate text-xl font-extrabold text-slate-900">
+                <h2 className="truncate text-xl font-extrabold text-slate-900 dark:text-slate-100">
                   {selectedUser.full_name?.trim() || selectedUser.email}
                 </h2>
-                <p className="truncate text-sm text-slate-500">
+                <p className="truncate text-sm text-slate-500 dark:text-slate-400">
                   {selectedUser.email}, joined{" "}
                   {formatTxDate(selectedUser.created_at)}
                 </p>
@@ -892,7 +892,7 @@ export default function Admin() {
               <button
                 type="button"
                 onClick={() => setSelectedUserId(null)}
-                className={`${smallButtonClass} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`}
+                className={`${smallButtonClass} border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800`}
               >
                 <X className="h-4 w-4" /> Close
               </button>
@@ -900,26 +900,26 @@ export default function Admin() {
 
             <div className="mt-6 grid gap-6 lg:grid-cols-3">
               <div className="min-w-0">
-                <h3 className="font-extrabold text-slate-900">Accounts</h3>
+                <h3 className="font-extrabold text-slate-900 dark:text-slate-100">Accounts</h3>
                 {userAccounts.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500">No accounts.</p>
+                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No accounts.</p>
                 ) : (
                   <ul className="mt-3 space-y-3">
                     {userAccounts.map((account) => (
                       <li
                         key={account.id}
-                        className="rounded-2xl bg-slate-50 p-4"
+                        className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900 capitalize">
+                          <span className="font-bold text-slate-900 dark:text-slate-100 capitalize">
                             {account.account_type}
                           </span>
                           <StatusBadge status={account.status} />
                         </div>
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                           {account.account_number}
                         </p>
-                        <p className="mt-1 font-extrabold text-slate-900">
+                        <p className="mt-1 font-extrabold text-slate-900 dark:text-slate-100">
                           {formatUsd(Number(account.balance))}
                         </p>
                       </li>
@@ -929,20 +929,20 @@ export default function Admin() {
               </div>
 
               <div className="min-w-0">
-                <h3 className="font-extrabold text-slate-900">Cards</h3>
+                <h3 className="font-extrabold text-slate-900 dark:text-slate-100">Cards</h3>
                 {userCards.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500">No cards.</p>
+                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No cards.</p>
                 ) : (
                   <ul className="mt-3 space-y-3">
                     {userCards.map((card) => (
-                      <li key={card.id} className="rounded-2xl bg-slate-50 p-4">
+                      <li key={card.id} className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900 capitalize">
+                          <span className="font-bold text-slate-900 dark:text-slate-100 capitalize">
                             {card.card_type} card
                           </span>
                           <StatusBadge status={card.status} />
                         </div>
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                           Ending {card.card_number.slice(-4)}, limit{" "}
                           {formatUsd(Number(card.spending_limit))}
                         </p>
@@ -953,20 +953,20 @@ export default function Admin() {
               </div>
 
               <div className="min-w-0">
-                <h3 className="font-extrabold text-slate-900">Loans</h3>
+                <h3 className="font-extrabold text-slate-900 dark:text-slate-100">Loans</h3>
                 {userLoans.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500">No loans.</p>
+                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No loans.</p>
                 ) : (
                   <ul className="mt-3 space-y-3">
                     {userLoans.map((loan) => (
-                      <li key={loan.id} className="rounded-2xl bg-slate-50 p-4">
+                      <li key={loan.id} className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900">
+                          <span className="font-bold text-slate-900 dark:text-slate-100">
                             {formatUsd(Number(loan.principal))}
                           </span>
                           <StatusBadge status={loan.status} />
                         </div>
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                           {loan.term_months} months, outstanding{" "}
                           {formatUsd(Number(loan.outstanding_balance))}
                         </p>
@@ -977,20 +977,20 @@ export default function Admin() {
               </div>
             </div>
 
-            <h3 className="mt-6 font-extrabold text-slate-900">
+            <h3 className="mt-6 font-extrabold text-slate-900 dark:text-slate-100">
               Recent transactions
             </h3>
             {selectedUserTxLoading ? (
-              <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
+              <p className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" /> Loading
                 transactions
               </p>
             ) : selectedUserTx.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                 No transactions for this customer yet.
               </p>
             ) : (
-              <ul className="mt-2 divide-y divide-slate-100">
+              <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
                 {selectedUserTx.map((tx) => {
                   const account = accountById.get(tx.account_id);
                   return (
@@ -1063,23 +1063,23 @@ export default function Admin() {
               return (
                 <li
                   key={account.id}
-                  className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-extrabold text-slate-900">
+                      <p className="truncate font-extrabold text-slate-900 dark:text-slate-100">
                         {ownerName(account.user_id)}
                       </p>
-                      <p className="truncate text-sm text-slate-500 capitalize">
+                      <p className="truncate text-sm text-slate-500 dark:text-slate-400 capitalize">
                         {account.account_type}, {account.account_number}
                       </p>
                     </div>
                     <StatusBadge status={account.status} />
                   </div>
-                  <p className="mt-4 text-3xl font-extrabold text-slate-900">
+                  <p className="mt-4 text-3xl font-extrabold text-slate-900 dark:text-slate-100">
                     {formatUsd(Number(account.balance))}
                   </p>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Opened {formatTxDate(account.created_at)}
                     {account.account_type === "savings"
                       ? `, ${(Number(account.interest_rate) * 100).toFixed(2)}% APY`
@@ -1092,7 +1092,7 @@ export default function Admin() {
                         type="button"
                         disabled={busy}
                         onClick={() => askAccountStatus(account, "frozen")}
-                        className={`${smallButtonClass} bg-sky-50 text-sky-700 hover:bg-sky-100`}
+                        className={`${smallButtonClass} bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900`}
                       >
                         <Lock className="h-4 w-4" /> Freeze
                       </button>
@@ -1102,7 +1102,7 @@ export default function Admin() {
                         type="button"
                         disabled={busy}
                         onClick={() => askAccountStatus(account, "active")}
-                        className={`${smallButtonClass} bg-teal-50 text-teal-700 hover:bg-teal-100`}
+                        className={`${smallButtonClass} bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900`}
                       >
                         <Unlock className="h-4 w-4" /> Unfreeze
                       </button>
@@ -1115,7 +1115,7 @@ export default function Admin() {
                           setAdjustError(null);
                         }}
                         aria-expanded={adjusting}
-                        className={`${smallButtonClass} bg-violet-50 text-violet-700 hover:bg-violet-100`}
+                        className={`${smallButtonClass} bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900`}
                       >
                         Adjust balance
                       </button>
@@ -1124,7 +1124,7 @@ export default function Admin() {
 
                   {adjusting && (
                     <form
-                      className="mt-5 space-y-4 rounded-2xl bg-slate-50 p-4"
+                      className="mt-5 space-y-4 rounded-2xl bg-slate-50 dark:bg-slate-800 p-4"
                       onSubmit={(event) => {
                         event.preventDefault();
                         submitAdjustment(account);
@@ -1137,7 +1137,7 @@ export default function Admin() {
                             type="button"
                             onClick={() => setAdjustDirection(direction)}
                             aria-pressed={adjustDirection === direction}
-                            className={`min-h-11 rounded-full px-4 py-2 text-sm font-extrabold capitalize transition ${adjustDirection === direction ? "nova-gradient text-white shadow" : "bg-white text-slate-600 shadow-sm"}`}
+                            className={`min-h-11 rounded-full px-4 py-2 text-sm font-extrabold capitalize transition ${adjustDirection === direction ? "nova-gradient text-white shadow" : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 shadow-sm"}`}
                           >
                             {direction}
                           </button>
@@ -1179,7 +1179,7 @@ export default function Admin() {
                         />
                       </div>
                       {adjustError && (
-                        <p role="alert" className="text-sm font-semibold text-rose-700">
+                        <p role="alert" className="text-sm font-semibold text-rose-700 dark:text-rose-300">
                           {adjustError}
                         </p>
                       )}
@@ -1240,7 +1240,7 @@ export default function Admin() {
         </div>
 
         {pendingLoans.length > 0 && loanStatus === "all" && (
-          <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800">
+          <p className="rounded-2xl bg-amber-50 dark:bg-amber-950 px-4 py-3 text-sm font-bold text-amber-800 dark:text-amber-300">
             {pendingLoans.length}{" "}
             {pendingLoans.length === 1 ? "loan is" : "loans are"} waiting for
             approval.
@@ -1261,49 +1261,49 @@ export default function Admin() {
               return (
                 <li
                   key={loan.id}
-                  className={`min-w-0 rounded-3xl border bg-white p-5 shadow-sm ${loan.status === "pending" ? "border-amber-300 ring-2 ring-amber-100" : "border-slate-200"}`}
+                  className={`min-w-0 rounded-3xl border bg-white dark:bg-slate-900 p-5 shadow-sm ${loan.status === "pending" ? "border-amber-300 dark:border-amber-700 ring-2 ring-amber-100 dark:ring-amber-900" : "border-slate-200 dark:border-slate-800"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-extrabold text-slate-900">
+                      <p className="truncate font-extrabold text-slate-900 dark:text-slate-100">
                         {ownerName(loan.user_id)}
                       </p>
-                      <p className="truncate text-sm text-slate-500">
+                      <p className="truncate text-sm text-slate-500 dark:text-slate-400">
                         {loan.purpose?.trim() || "No purpose given"}
                       </p>
                     </div>
                     <StatusBadge status={loan.status} />
                   </div>
-                  <p className="mt-4 text-3xl font-extrabold text-slate-900">
+                  <p className="mt-4 text-3xl font-extrabold text-slate-900 dark:text-slate-100">
                     {formatUsd(Number(loan.principal))}
                   </p>
                   <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <dt className="text-slate-500">Term</dt>
-                      <dd className="font-bold text-slate-800">
+                      <dt className="text-slate-500 dark:text-slate-400">Term</dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
                         {loan.term_months} months
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">APR</dt>
-                      <dd className="font-bold text-slate-800">
+                      <dt className="text-slate-500 dark:text-slate-400">APR</dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
                         {apr.toFixed(2)}%
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Monthly payment</dt>
-                      <dd className="font-bold text-slate-800">
+                      <dt className="text-slate-500 dark:text-slate-400">Monthly payment</dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
                         {formatUsd(Number(loan.monthly_payment))}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Outstanding</dt>
-                      <dd className="font-bold text-slate-800">
+                      <dt className="text-slate-500 dark:text-slate-400">Outstanding</dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
                         {formatUsd(Number(loan.outstanding_balance))}
                       </dd>
                     </div>
                   </dl>
-                  <p className="mt-3 text-sm text-slate-500">
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
                     Applied {formatTxDateTime(loan.created_at)}
                     {account
                       ? `, pays into ${account.account_type} ending ${account.account_number.slice(-4)}`
@@ -1358,7 +1358,7 @@ export default function Admin() {
                               ),
                           })
                         }
-                        className={`${smallButtonClass} bg-rose-50 text-rose-700 hover:bg-rose-100`}
+                        className={`${smallButtonClass} bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900`}
                       >
                         Reject
                       </button>
@@ -1414,14 +1414,14 @@ export default function Admin() {
               return (
                 <li
                   key={card.id}
-                  className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-extrabold text-slate-900">
+                      <p className="truncate font-extrabold text-slate-900 dark:text-slate-100">
                         {ownerName(card.user_id)}
                       </p>
-                      <p className="truncate text-sm text-slate-500 capitalize">
+                      <p className="truncate text-sm text-slate-500 dark:text-slate-400 capitalize">
                         {card.card_type} card ending{" "}
                         {card.card_number.slice(-4)}
                       </p>
@@ -1430,20 +1430,20 @@ export default function Admin() {
                   </div>
                   <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <dt className="text-slate-500">Spending limit</dt>
-                      <dd className="font-bold text-slate-800">
+                      <dt className="text-slate-500 dark:text-slate-400">Spending limit</dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
                         {formatUsd(Number(card.spending_limit))}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Expires</dt>
-                      <dd className="font-bold text-slate-800">
+                      <dt className="text-slate-500 dark:text-slate-400">Expires</dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
                         {String(card.expiry_month).padStart(2, "0")}/
                         {card.expiry_year}
                       </dd>
                     </div>
                   </dl>
-                  <p className="mt-3 text-sm text-slate-500">
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
                     {account
                       ? `Linked to ${account.account_type} ending ${account.account_number.slice(-4)}`
                       : "Linked account not found"}
@@ -1454,7 +1454,7 @@ export default function Admin() {
                         type="button"
                         disabled={busy}
                         onClick={() => askCardStatus(card, "frozen")}
-                        className={`${smallButtonClass} bg-sky-50 text-sky-700 hover:bg-sky-100`}
+                        className={`${smallButtonClass} bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900`}
                       >
                         <Lock className="h-4 w-4" /> Freeze card
                       </button>
@@ -1464,7 +1464,7 @@ export default function Admin() {
                         type="button"
                         disabled={busy}
                         onClick={() => askCardStatus(card, "active")}
-                        className={`${smallButtonClass} bg-teal-50 text-teal-700 hover:bg-teal-100`}
+                        className={`${smallButtonClass} bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900`}
                       >
                         <Unlock className="h-4 w-4" /> Unfreeze card
                       </button>
@@ -1525,8 +1525,8 @@ export default function Admin() {
             body="Try a different description search or type filter."
           />
         ) : (
-          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-2 shadow-sm">
-            <ul className="divide-y divide-slate-100">
+          <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-2 shadow-sm">
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {txRows.map((tx) => {
                 const account = accountById.get(tx.account_id);
                 return (
@@ -1563,8 +1563,8 @@ export default function Admin() {
   const currentTab = TABS.find((item) => item.id === tab) ?? TABS[0];
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-sm backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
           {isAdmin ? (
             <button
@@ -1573,7 +1573,7 @@ export default function Admin() {
               aria-label="Open admin navigation menu"
               aria-expanded={navOpen}
               aria-controls="admin-side-nav"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-700 shadow-sm transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300 shadow-sm transition hover:bg-violet-100 dark:hover:bg-violet-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
             >
               <Menu className="h-6 w-6" />
               {pendingLoans.length > 0 && (
@@ -1586,11 +1586,11 @@ export default function Admin() {
             <Logo />
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base leading-tight font-extrabold text-slate-900 sm:text-lg">
+            <p className="truncate text-base leading-tight font-extrabold text-slate-900 dark:text-slate-100 sm:text-lg">
               Admin panel
             </p>
             {isAdmin && (
-              <p className="truncate text-xs font-semibold text-slate-500 sm:text-sm">
+              <p className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400 sm:text-sm">
                 {currentTab.label}
                 {user?.email ? `, signed in as ${user.email}` : ""}
               </p>
@@ -1602,7 +1602,7 @@ export default function Admin() {
               disabled={loading}
               onClick={() => void loadData()}
               aria-label="Refresh admin data"
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-bold text-violet-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white dark:bg-slate-900 px-3 py-2 text-sm font-bold text-violet-700 dark:text-violet-300 shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 transition hover:bg-violet-50 dark:hover:bg-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
             >
               <RefreshCw
                 className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
@@ -1630,25 +1630,25 @@ export default function Admin() {
             aria-modal="true"
             aria-label="Admin navigation"
             aria-hidden={!navOpen}
-            className={`fixed inset-y-0 left-0 z-[60] flex w-[85vw] max-w-xs flex-col bg-white shadow-2xl transition-[transform,visibility] duration-300 ease-out ${
+            className={`fixed inset-y-0 left-0 z-[60] flex w-[85vw] max-w-xs flex-col bg-white dark:bg-slate-900 shadow-2xl transition-[transform,visibility] duration-300 ease-out ${
               navOpen
                 ? "visible translate-x-0"
                 : "invisible -translate-x-full"
             }`}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-4 py-3">
               <Logo />
               <button
                 ref={navCloseRef}
                 type="button"
                 onClick={() => setNavOpen(false)}
                 aria-label="Close admin navigation menu"
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition hover:bg-slate-200 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="px-5 pt-4 text-xs font-extrabold tracking-wide text-slate-500 uppercase">
+            <p className="px-5 pt-4 text-xs font-extrabold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
               Admin panel
             </p>
             <nav
@@ -1669,7 +1669,7 @@ export default function Admin() {
                     className={`flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${
                       active
                         ? "nova-gradient text-white shadow-lg shadow-violet-600/25"
-                        : "text-slate-700 hover:bg-violet-50 hover:text-violet-700"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-violet-50 dark:hover:bg-violet-950 hover:text-violet-700 dark:hover:text-violet-300"
                     }`}
                   >
                     <Icon className="h-5 w-5 shrink-0" />
@@ -1678,8 +1678,8 @@ export default function Admin() {
                       <span
                         className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                           active
-                            ? "bg-white text-violet-700"
-                            : "bg-amber-100 text-amber-800"
+                            ? "bg-white dark:bg-slate-900 text-violet-700 dark:text-violet-300"
+                            : "bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-300"
                         }`}
                       >
                         {pendingLoans.length}
@@ -1689,11 +1689,11 @@ export default function Admin() {
                 );
               })}
             </nav>
-            <div className="space-y-1 border-t border-slate-100 px-3 py-3">
+            <div className="space-y-1 border-t border-slate-100 dark:border-slate-800 px-3 py-3">
               <Link
                 to="/app"
                 onClick={() => setNavOpen(false)}
-                className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-extrabold text-violet-700 transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-extrabold text-violet-700 dark:text-violet-300 transition hover:bg-violet-50 dark:hover:bg-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
               >
                 <ArrowLeft className="h-5 w-5 shrink-0" />
                 Back to dashboard
@@ -1704,7 +1704,7 @@ export default function Admin() {
                   setNavOpen(false);
                   void signOut();
                 }}
-                className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-extrabold text-slate-700 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-extrabold text-slate-700 dark:text-slate-300 transition hover:bg-rose-50 dark:hover:bg-rose-950 hover:text-rose-700 dark:hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
               >
                 <LogOut className="h-5 w-5 shrink-0" />
                 Sign out
@@ -1716,14 +1716,14 @@ export default function Admin() {
 
       <main className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
         {!isAdmin ? (
-          <div className="rounded-3xl border border-rose-200 bg-rose-50 p-8 text-center sm:p-10">
-            <ShieldAlert className="mx-auto h-10 w-10 text-rose-600" />
-            <h1 className="mt-3 text-xl font-extrabold text-slate-900">
+          <div className="rounded-3xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950 p-8 text-center sm:p-10">
+            <ShieldAlert className="mx-auto h-10 w-10 text-rose-600 dark:text-rose-300" />
+            <h1 className="mt-3 text-xl font-extrabold text-slate-900 dark:text-slate-100">
               Admins only
             </h1>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-300">
               This area needs the{" "}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs">
+              <code className="rounded bg-white dark:bg-slate-900 px-1.5 py-0.5 font-mono text-xs">
                 admin
               </code>{" "}
               role in the database. Grant it with the SQL snippet in the
@@ -1781,16 +1781,16 @@ export default function Admin() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-confirm-title"
-            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <h2
               id="admin-confirm-title"
-              className="text-xl font-extrabold text-slate-900"
+              className="text-xl font-extrabold text-slate-900 dark:text-slate-100"
             >
               {confirm.title}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               {confirm.body}
             </p>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

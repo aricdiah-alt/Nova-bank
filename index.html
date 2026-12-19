@@ -7,6 +7,20 @@
     <link rel="icon" type="image/jpeg" href="https://res.cloudinary.com/icermkml/image/upload/f_auto,q_auto/1007111888" />
     <link rel="preload" as="image" href="https://res.cloudinary.com/icermkml/image/upload/f_auto,q_auto/1007111888" />
     <title>Nova Bank | USD Banking</title>
+    <script>
+      // Apply the saved theme (or system preference) before first paint
+      // so there is no light flash for dark mode users.
+      try {
+        var savedTheme = localStorage.getItem("nova-bank-theme");
+        if (
+          savedTheme === "dark" ||
+          (!savedTheme &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches)
+        ) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

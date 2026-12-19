@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Manual dark mode: dark: variants follow the .dark class on <html>,
+   toggled from the dashboard header and persisted in localStorage. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-nova-violet: #6d28d9;
   --color-nova-indigo: #4f46e5;
@@ -15,8 +19,12 @@ body {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   font-family: var(--font-sans);
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 img,

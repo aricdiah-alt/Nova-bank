@@ -16,50 +16,50 @@ const FEATURES = [
     icon: Wallet,
     title: "Checking & savings",
     text: "Open a USD checking account for everyday spending and a savings account that earns interest, both created the moment you sign up.",
-    chip: "bg-violet-100 text-violet-700",
+    chip: "bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300",
   },
   {
     icon: ArrowLeftRight,
     title: "Instant transfers",
     text: "Send dollars to any Nova Bank account number in seconds, save beneficiaries, and track every movement in your history.",
-    chip: "bg-teal-100 text-teal-700",
+    chip: "bg-teal-100 dark:bg-teal-900 text-teal-700 dark:text-teal-300",
   },
   {
     icon: CreditCard,
     title: "Cards you control",
     text: "Virtual and physical-style cards with freeze/unfreeze, spending limits and instant detail reveal, all from your dashboard.",
-    chip: "bg-fuchsia-100 text-fuchsia-700",
+    chip: "bg-fuchsia-100 dark:bg-fuchsia-900 text-fuchsia-700 dark:text-fuchsia-300",
   },
   {
     icon: Landmark,
     title: "Loans, clearly priced",
     text: "Apply in minutes, see the full repayment schedule up front, and repay straight from your checking account.",
-    chip: "bg-indigo-100 text-indigo-700",
+    chip: "bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300",
   },
   {
     icon: PiggyBank,
     title: "Grow your balance",
     text: "Savings interest, goal-friendly account separation and a clear view of where every dollar sits.",
-    chip: "bg-emerald-100 text-emerald-700",
+    chip: "bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300",
   },
   {
     icon: ShieldCheck,
     title: "Private by design",
     text: "Row-level security in the database means your accounts and transactions are visible only to you, never to other users.",
-    chip: "bg-sky-100 text-sky-700",
+    chip: "bg-sky-100 dark:bg-sky-900 text-sky-700 dark:text-sky-300",
   },
 ];
 
 /* Shared CTA styles so every create-account button looks and behaves the same. */
 /* On the gradient hero, a solid white button gives the strongest contrast. */
 const primaryCta =
-  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-base font-extrabold whitespace-nowrap text-violet-700 shadow-xl shadow-violet-900/30 ring-1 ring-white/60 transition hover:bg-violet-50 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white active:scale-[0.99] sm:w-auto";
+  "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white dark:bg-slate-900 px-7 py-3.5 text-base font-extrabold whitespace-nowrap text-violet-700 dark:text-violet-300 shadow-xl shadow-violet-900/30 ring-1 ring-white/60 transition hover:bg-violet-50 dark:hover:bg-violet-950 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white active:scale-[0.99] sm:w-auto";
 const primaryCtaOnLight =
   "nova-gradient inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-8 py-4 text-base font-bold text-white shadow-xl shadow-violet-600/30 transition hover:opacity-95 hover:shadow-2xl hover:shadow-violet-600/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-violet-600 active:scale-[0.99] sm:w-auto";
 
 export default function Landing() {
   return (
-    <div className="min-h-screen overflow-x-clip bg-white">
+    <div className="min-h-screen overflow-x-clip bg-white dark:bg-slate-950">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5 lg:px-8">
         <div className="min-w-0 shrink">
           <Logo />
@@ -67,7 +67,7 @@ export default function Landing() {
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <Link
             to="/login"
-            className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 sm:px-4"
+            className="inline-flex min-h-11 items-center rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap text-slate-700 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 sm:px-4"
           >
             Log in
           </Link>
@@ -119,55 +119,55 @@ export default function Landing() {
 
           {/* Balance card */}
           <div className="relative mx-auto w-full min-w-0 max-w-md lg:mx-0 lg:justify-self-end">
-            <div className="rounded-[1.75rem] bg-white p-5 shadow-2xl sm:rounded-[2rem] sm:p-7">
+            <div className="rounded-[1.75rem] bg-white dark:bg-slate-900 p-5 shadow-2xl sm:rounded-[2rem] sm:p-7">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-semibold text-slate-500">
+                <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Total balance
                 </p>
-                <span className="shrink-0 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700">
+                <span className="shrink-0 rounded-full bg-teal-50 dark:bg-teal-950 px-2.5 py-1 text-xs font-bold text-teal-700 dark:text-teal-300">
                   USD
                 </span>
               </div>
-              <p className="mt-2 text-4xl font-extrabold tracking-tight break-all text-slate-900 sm:text-5xl">
+              <p className="mt-2 text-4xl font-extrabold tracking-tight break-all text-slate-900 dark:text-slate-100 sm:text-5xl">
                 $10.00
               </p>
               <div className="mt-5 space-y-3 sm:mt-6">
-                <div className="flex items-center justify-between gap-3 rounded-2xl bg-violet-50 px-3.5 py-3.5 sm:px-4">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-violet-50 dark:bg-violet-950 px-3.5 py-3.5 sm:px-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white">
                       <Wallet className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
+                      <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                         Checking
                       </p>
-                      <p className="truncate text-xs text-slate-500">•• 4821</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">•• 4821</p>
                     </div>
                   </div>
-                  <p className="shrink-0 font-extrabold whitespace-nowrap text-slate-900">
+                  <p className="shrink-0 font-extrabold whitespace-nowrap text-slate-900 dark:text-slate-100">
                     $10.00
                   </p>
                 </div>
-                <div className="flex items-center justify-between gap-3 rounded-2xl bg-teal-50 px-3.5 py-3.5 sm:px-4">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-teal-50 dark:bg-teal-950 px-3.5 py-3.5 sm:px-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white">
                       <PiggyBank className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">
+                      <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                         Savings
                       </p>
-                      <p className="truncate text-xs text-slate-500">
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                         •• 9034 · 4.10% APY
                       </p>
                     </div>
                   </div>
-                  <p className="shrink-0 font-extrabold whitespace-nowrap text-slate-900">
+                  <p className="shrink-0 font-extrabold whitespace-nowrap text-slate-900 dark:text-slate-100">
                     $0.00
                   </p>
                 </div>
               </div>
-              <p className="mt-5 text-center text-xs leading-relaxed text-slate-400">
+              <p className="mt-5 text-center text-xs leading-relaxed text-slate-400 dark:text-slate-500">
                 Your new account starts with a $10 welcome bonus, exactly like this.
               </p>
             </div>
@@ -177,11 +177,11 @@ export default function Landing() {
 
       {/* Features */}
       <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-5 sm:py-16 lg:px-8 lg:py-24">
-        <h2 className="text-center text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance text-slate-900 sm:text-4xl">
+        <h2 className="text-center text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance text-slate-900 dark:text-slate-100 sm:text-4xl">
           Everything a modern bank should do,{" "}
           <span className="nova-gradient-text">in one app</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-center leading-relaxed text-slate-600">
+        <p className="mx-auto mt-4 max-w-2xl text-center leading-relaxed text-slate-600 dark:text-slate-300">
           Nova Bank brings your USD accounts, cards and loans together.
           Explore the complete experience in one place.
         </p>
@@ -189,15 +189,15 @@ export default function Landing() {
           {FEATURES.map(({ icon: Icon, title, text, chip }) => (
             <article
               key={title}
-              className="min-w-0 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-600/10 sm:p-7"
+              className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-600/10 sm:p-7"
             >
               <span
                 className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl ${chip}`}
               >
                 <Icon className="h-6 w-6" />
               </span>
-              <h3 className="mt-5 text-lg font-bold text-slate-900">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              <h3 className="mt-5 text-lg font-bold text-slate-900 dark:text-slate-100">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {text}
               </p>
             </article>
@@ -206,9 +206,9 @@ export default function Landing() {
       </section>
 
       {/* Account types */}
-      <section className="bg-slate-50">
+      <section className="bg-slate-50 dark:bg-slate-800">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-5 sm:py-16 lg:px-8 lg:py-24">
-          <h2 className="text-center text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance text-slate-900 sm:text-4xl">
+          <h2 className="text-center text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance text-slate-900 dark:text-slate-100 sm:text-4xl">
             Two accounts, ready on day one
           </h2>
           <div className="mt-10 grid grid-cols-1 gap-5 sm:mt-12 sm:gap-6 md:grid-cols-2">
@@ -225,18 +225,18 @@ export default function Landing() {
                 <li>• No monthly account fees</li>
               </ul>
             </div>
-            <div className="min-w-0 rounded-[1.75rem] border border-teal-200 bg-white p-6 shadow-sm sm:rounded-[2rem] sm:p-8">
-              <PiggyBank className="h-10 w-10 text-teal-600" />
-              <h3 className="mt-4 text-2xl font-extrabold text-slate-900">
+            <div className="min-w-0 rounded-[1.75rem] border border-teal-200 dark:border-teal-800 bg-white dark:bg-slate-900 p-6 shadow-sm sm:rounded-[2rem] sm:p-8">
+              <PiggyBank className="h-10 w-10 text-teal-600 dark:text-teal-300" />
+              <h3 className="mt-4 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
                 Nova Savings
               </h3>
-              <p className="mt-2 leading-relaxed text-slate-600">
+              <p className="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">
                 Park your dollars and watch them grow at 4.10% APY.
                 Starts at $0, ready for your first deposit.
               </p>
-              <ul className="mt-6 space-y-2.5 text-sm leading-relaxed font-medium text-slate-700">
+              <ul className="mt-6 space-y-2.5 text-sm leading-relaxed font-medium text-slate-700 dark:text-slate-300">
                 <li className="flex items-start gap-2">
-                  <BadgePercent className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
+                  <BadgePercent className="mt-0.5 h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />
                   <span>
                     4.10% annual percentage yield
                   </span>
@@ -256,10 +256,10 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200">
+      <footer className="border-t border-slate-200 dark:border-slate-800">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-5 lg:px-8">
           <Logo />
-          <p className="max-w-xl text-sm leading-relaxed text-slate-500">
+          <p className="max-w-xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
             Nova Bank is a demonstration product. Balances and transactions
             are simulated; no real funds are held or moved.
           </p>

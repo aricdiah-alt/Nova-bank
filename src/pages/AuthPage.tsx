@@ -44,10 +44,10 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   }
 
   const inputClass =
-    "w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
+    "w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-slate-900 dark:text-slate-100 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
       <header className="mx-auto w-full max-w-6xl px-5 py-5 lg:px-8">
         <Logo />
       </header>
@@ -55,11 +55,11 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
         {!configured ? (
           <NotConfigured />
         ) : (
-          <div className="w-full max-w-md rounded-[2rem] border border-slate-200 bg-white p-8 shadow-xl shadow-violet-600/5">
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+          <div className="w-full max-w-md rounded-[2rem] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 shadow-xl shadow-violet-600/5">
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
               {mode === "signup" ? "Open your account" : "Welcome back"}
             </h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
               {mode === "signup"
                 ? "Start with a $10 welcome bonus in checking."
                 : "Log in to your Nova Bank dashboard."}
@@ -68,7 +68,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
             <form onSubmit={handleSubmit} className="mt-7 space-y-4">
               {mode === "signup" && (
                 <div>
-                  <label htmlFor="fullName" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  <label htmlFor="fullName" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Full name
                   </label>
                   <input
@@ -83,7 +83,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                 </div>
               )}
               <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Email address
                 </label>
                 <input
@@ -98,7 +98,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
                 />
               </div>
               <div>
-                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Password
                 </label>
                 <input
@@ -115,12 +115,12 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
               </div>
 
               {error && (
-                <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                <p role="alert" className="rounded-2xl bg-rose-50 dark:bg-rose-950 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">
                   {error}
                 </p>
               )}
               {notice && (
-                <p role="status" className="rounded-2xl bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800">
+                <p role="status" className="rounded-2xl bg-teal-50 dark:bg-teal-950 px-4 py-3 text-sm font-medium text-teal-800 dark:text-teal-300">
                   {notice}
                 </p>
               )}
@@ -135,24 +135,24 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
               </button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-600">
+            <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-300">
               {mode === "signup" ? (
                 <>
                   Already have an account?{" "}
-                  <Link to="/login" className="font-bold text-violet-700 hover:underline">
+                  <Link to="/login" className="font-bold text-violet-700 dark:text-violet-300 hover:underline">
                     Log in
                   </Link>
                 </>
               ) : (
                 <>
                   New to Nova Bank?{" "}
-                  <Link to="/signup" className="font-bold text-violet-700 hover:underline">
+                  <Link to="/signup" className="font-bold text-violet-700 dark:text-violet-300 hover:underline">
                     Open an account
                   </Link>
                 </>
               )}
             </p>
-            <p className="mt-4 text-center text-xs text-slate-400">
+            <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
               Your dollars, secured with row-level protection.
             </p>
           </div>

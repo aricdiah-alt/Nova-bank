@@ -61,14 +61,14 @@ export default function Dashboard() {
     <div>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
             Hi, {firstName} 👋
           </h1>
-          <p className="mt-1 text-slate-600">
+          <p className="mt-1 text-slate-600 dark:text-slate-300">
             Your USD accounts at a glance.
           </p>
         </div>
-        <span className="relative rounded-full border border-slate-200 bg-white p-3 text-slate-600 shadow-sm">
+        <span className="relative rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-slate-600 dark:text-slate-300 shadow-sm">
           <Bell className="h-5 w-5" />
           {unread > 0 && (
             <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
@@ -89,7 +89,7 @@ export default function Dashboard() {
         <div className="relative mt-7 flex flex-wrap gap-3">
           <Link
             to="/app/transfer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-violet-700 shadow"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white dark:bg-slate-900 px-5 py-2.5 text-sm font-bold text-violet-700 dark:text-violet-300 shadow"
           >
             <ArrowLeftRight className="h-4 w-4" /> Transfer
           </Link>
@@ -109,7 +109,7 @@ export default function Dashboard() {
       </section>
 
       {error && (
-        <p role="alert" className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+        <p role="alert" className="mt-5 rounded-2xl bg-rose-50 dark:bg-rose-950 px-4 py-3 text-sm font-medium text-rose-700 dark:text-rose-300">
           Could not load your accounts: {error}. Make sure db/schema.sql has
           been run in your Supabase project.
         </p>
@@ -117,12 +117,12 @@ export default function Dashboard() {
 
       <section className="mt-7 grid gap-5 sm:grid-cols-2">
         {loading ? (
-          <div className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white p-7 text-slate-600 shadow-sm sm:col-span-2">
-            <Loader2 className="h-5 w-5 animate-spin text-violet-600" />
+          <div className="flex items-center gap-3 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-slate-600 dark:text-slate-300 shadow-sm sm:col-span-2">
+            <Loader2 className="h-5 w-5 animate-spin text-violet-600 dark:text-violet-300" />
             Loading your accounts…
           </div>
         ) : accounts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-violet-300 bg-white p-7 text-slate-600 shadow-sm sm:col-span-2">
+          <div className="rounded-3xl border border-dashed border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 p-7 text-slate-600 dark:text-slate-300 shadow-sm sm:col-span-2">
             No accounts found yet. Accounts are created automatically at
             sign-up once the database schema is installed. See the README.
           </div>
@@ -132,7 +132,7 @@ export default function Dashboard() {
             return (
               <article
                 key={account.id}
-                className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm"
+                className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 shadow-sm"
               >
                 <div className="flex items-center justify-between">
                   <span
@@ -149,22 +149,22 @@ export default function Dashboard() {
                   <span
                     className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${
                       account.status === "active"
-                        ? "bg-teal-50 text-teal-700"
-                        : "bg-amber-50 text-amber-700"
+                        ? "bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300"
+                        : "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
                     }`}
                   >
                     {account.status}
                   </span>
                 </div>
-                <h2 className="mt-4 font-bold text-slate-900 capitalize">
+                <h2 className="mt-4 font-bold text-slate-900 dark:text-slate-100 capitalize">
                   {account.account_type} account
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   Account •• {account.account_number.slice(-4)}
                   {!isChecking &&
                     ` · ${(Number(account.interest_rate) * 100).toFixed(2)}% APY`}
                 </p>
-                <p className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">
+                <p className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
                   {formatUsd(Number(account.balance))}
                 </p>
               </article>
@@ -173,20 +173,20 @@ export default function Dashboard() {
         )}
       </section>
 
-      <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+      <section className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 shadow-sm">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">Recent activity</h2>
-          <Link to="/app/history" className="text-sm font-bold text-violet-700 hover:underline">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Recent activity</h2>
+          <Link to="/app/history" className="text-sm font-bold text-violet-700 dark:text-violet-300 hover:underline">
             View all
           </Link>
         </div>
         {transactions.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">
+          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
             No transactions yet. Your welcome bonus and transfers will show
             up here.
           </p>
         ) : (
-          <ul className="mt-4 divide-y divide-slate-100">
+          <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
             {transactions.map((tx) => {
               const incoming = Number(tx.amount) >= 0;
               return (
@@ -194,7 +194,7 @@ export default function Dashboard() {
                   <div className="flex items-center gap-3">
                     <span
                       className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                        incoming ? "bg-teal-50 text-teal-700" : "bg-violet-50 text-violet-700"
+                        incoming ? "bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300" : "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300"
                       }`}
                     >
                       {incoming ? (
@@ -204,10 +204,10 @@ export default function Dashboard() {
                       )}
                     </span>
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {tx.description ?? tx.type.replaceAll("_", " ")}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         {new Date(tx.created_at).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
@@ -218,7 +218,7 @@ export default function Dashboard() {
                   </div>
                   <p
                     className={`font-extrabold ${
-                      incoming ? "text-teal-700" : "text-slate-900"
+                      incoming ? "text-teal-700 dark:text-teal-300" : "text-slate-900 dark:text-slate-100"
                     }`}
                   >
                     {incoming ? "+" : "−"}

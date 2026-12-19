@@ -52,26 +52,28 @@ export default function Preloader() {
       role="status"
       aria-label="Loading Nova Bank"
       aria-hidden={fading}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-white px-6 transition-opacity duration-500 motion-reduce:transition-none ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-white dark:bg-slate-900 px-6 transition-opacity duration-500 motion-reduce:transition-none ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      <img
-        src={NOVA_BANK_LOGO_URL}
-        alt="Nova Bank"
-        width={1774}
-        height={887}
-        className="nova-preloader-logo h-auto w-60 max-w-[72vw] object-contain sm:w-72"
-        loading="eager"
-        decoding="async"
-      />
+      <span className="nova-preloader-logo inline-flex max-w-[80vw] items-center overflow-hidden rounded-3xl bg-white px-4 py-2 shadow-sm ring-1 ring-slate-200/70">
+        <img
+          src={NOVA_BANK_LOGO_URL}
+          alt="Nova Bank"
+          width={1774}
+          height={887}
+          className="h-auto w-60 max-w-full object-contain sm:w-72"
+          loading="eager"
+          decoding="async"
+        />
+      </span>
       <div
-        className="h-1.5 w-44 max-w-[60vw] overflow-hidden rounded-full bg-slate-200"
+        className="h-1.5 w-44 max-w-[60vw] overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
         aria-hidden="true"
       >
         <div className="nova-preloader-bar h-full rounded-full" />
       </div>
-      <p className="text-xs font-semibold tracking-widest text-slate-500 uppercase">
+      <p className="text-xs font-semibold tracking-widest text-slate-500 dark:text-slate-400 uppercase">
         Loading Nova Bank…
       </p>
     </div>

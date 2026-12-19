@@ -298,18 +298,18 @@ export default function Transfer() {
       )}
 
       {step === "success" ? (
-        <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm sm:p-9">
-          <CheckCircle2 className="mx-auto h-14 w-14 text-teal-600" />
-          <h2 className="mt-4 text-2xl font-extrabold text-slate-900">
+        <section className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-sm sm:p-9">
+          <CheckCircle2 className="mx-auto h-14 w-14 text-teal-600 dark:text-teal-300" />
+          <h2 className="mt-4 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
             Transfer complete
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-slate-600">
+          <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
             You sent {formatUsd(sentAmount)} to {sentTo}.
             {result?.new_balance !== undefined &&
               ` Your new balance is ${formatUsd(Number(result.new_balance))}.`}
           </p>
           {result?.reference && (
-            <p className="mt-3 text-xs break-all text-slate-400">
+            <p className="mt-3 text-xs break-all text-slate-400 dark:text-slate-500">
               Reference {result.reference}
             </p>
           )}
@@ -324,7 +324,7 @@ export default function Transfer() {
         </section>
       ) : (
         <div className="mt-7 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-          <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
+          <section className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm sm:p-7">
             {step === "form" ? (
               <form
                 onSubmit={(e) => {
@@ -349,7 +349,7 @@ export default function Transfer() {
                   ))}
                 </select>
                 {fromAccount && (
-                  <p className="mt-1.5 text-xs text-slate-500">
+                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                     Available balance {formatUsd(Number(fromAccount.balance))}
                     {fromAccount.status !== "active" &&
                       ` · This account is ${fromAccount.status}`}
@@ -367,7 +367,7 @@ export default function Transfer() {
                       className={`min-h-12 rounded-full px-4 py-3 text-sm font-bold shadow-sm transition ${
                         mode === "own"
                           ? "nova-gradient text-white shadow-violet-600/25"
-                          : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          : "border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                       }`}
                     >
                       My other account
@@ -380,7 +380,7 @@ export default function Transfer() {
                       className={`min-h-12 rounded-full px-4 py-3 text-sm font-bold shadow-sm transition ${
                         mode === "other"
                           ? "nova-gradient text-white shadow-violet-600/25"
-                          : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                          : "border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                       }`}
                     >
                       Another customer
@@ -394,7 +394,7 @@ export default function Transfer() {
                       To account
                     </label>
                     {otherOwnAccounts.length === 0 ? (
-                      <p className="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                      <p className="rounded-2xl bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                         No other account available. Choose "Another customer"
                         to send by account number.
                       </p>
@@ -428,7 +428,7 @@ export default function Transfer() {
                       onChange={(e) => setToNumber(e.target.value)}
                       className={inputClass}
                     />
-                    <p className="mt-1.5 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                       Or tap a saved beneficiary on this page to fill this in.
                     </p>
                   </div>
@@ -465,7 +465,7 @@ export default function Transfer() {
                 </div>
 
                 {formError && (
-                  <p role="alert" className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                  <p role="alert" className="mt-4 rounded-2xl bg-rose-50 dark:bg-rose-950 px-4 py-3 text-sm font-semibold text-rose-700 dark:text-rose-300">
                     {formError}
                   </p>
                 )}
@@ -476,44 +476,44 @@ export default function Transfer() {
               </form>
             ) : (
               <div>
-                <h2 className="text-xl font-extrabold text-slate-900">
+                <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
                   Review your transfer
                 </h2>
-                <dl className="mt-5 space-y-3 rounded-2xl bg-slate-50 p-5 text-sm">
+                <dl className="mt-5 space-y-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-5 text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
-                    <dt className="font-semibold text-slate-500">From</dt>
-                    <dd className="font-bold text-slate-900">
+                    <dt className="font-semibold text-slate-500 dark:text-slate-400">From</dt>
+                    <dd className="font-bold text-slate-900 dark:text-slate-100">
                       {fromAccount ? accountLabel(fromAccount) : ""}
                     </dd>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
-                    <dt className="font-semibold text-slate-500">To</dt>
-                    <dd className="font-bold break-all text-slate-900">
+                    <dt className="font-semibold text-slate-500 dark:text-slate-400">To</dt>
+                    <dd className="font-bold break-all text-slate-900 dark:text-slate-100">
                       {destinationLabel}
                     </dd>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
-                    <dt className="font-semibold text-slate-500">Amount</dt>
-                    <dd className="text-base font-extrabold text-slate-900">
+                    <dt className="font-semibold text-slate-500 dark:text-slate-400">Amount</dt>
+                    <dd className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                       {formatUsd(parseAmount(amount) ?? 0)}
                     </dd>
                   </div>
                   {description.trim() && (
                     <div className="flex flex-wrap justify-between gap-2">
-                      <dt className="font-semibold text-slate-500">
+                      <dt className="font-semibold text-slate-500 dark:text-slate-400">
                         Description
                       </dt>
-                      <dd className="max-w-full font-bold break-words text-slate-900">
+                      <dd className="max-w-full font-bold break-words text-slate-900 dark:text-slate-100">
                         {description.trim()}
                       </dd>
                     </div>
                   )}
                   {fromAccount && (
-                    <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-3">
-                      <dt className="font-semibold text-slate-500">
+                    <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 dark:border-slate-800 pt-3">
+                      <dt className="font-semibold text-slate-500 dark:text-slate-400">
                         Balance after
                       </dt>
-                      <dd className="font-bold text-slate-900">
+                      <dd className="font-bold text-slate-900 dark:text-slate-100">
                         {formatUsd(
                           Number(fromAccount.balance) -
                             (parseAmount(amount) ?? 0),
@@ -524,7 +524,7 @@ export default function Transfer() {
                 </dl>
 
                 {formError && (
-                  <p role="alert" className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                  <p role="alert" className="mt-4 rounded-2xl bg-rose-50 dark:bg-rose-950 px-4 py-3 text-sm font-semibold text-rose-700 dark:text-rose-300">
                     {formError}
                   </p>
                 )}
@@ -552,9 +552,9 @@ export default function Transfer() {
             )}
           </section>
 
-          <aside className="min-w-0 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <aside className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                 Beneficiaries
               </h2>
               <button
@@ -564,7 +564,7 @@ export default function Transfer() {
                   setBeneficiaryError(null);
                 }}
                 aria-expanded={showAddBeneficiary}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 <Plus className="h-4 w-4" /> Add
               </button>
@@ -572,7 +572,7 @@ export default function Transfer() {
 
             {showAddBeneficiary && (
               <form
-                className="mt-4 rounded-2xl bg-slate-50 p-4"
+                className="mt-4 rounded-2xl bg-slate-50 dark:bg-slate-800 p-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void addBeneficiary();
@@ -606,7 +606,7 @@ export default function Transfer() {
                   className={inputClass}
                 />
                 {beneficiaryError && (
-                  <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">
+                  <p role="alert" className="mt-3 text-sm font-semibold text-rose-700 dark:text-rose-300">
                     {beneficiaryError}
                   </p>
                 )}
@@ -624,7 +624,7 @@ export default function Transfer() {
             )}
 
             {beneficiaries.length === 0 ? (
-              <p className="mt-4 text-sm text-slate-500">
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
                 No saved beneficiaries yet. Add one to send money faster next
                 time.
               </p>
@@ -633,22 +633,22 @@ export default function Transfer() {
                 {beneficiaries.map((beneficiary) => (
                   <li
                     key={beneficiary.id}
-                    className="flex items-center gap-2 rounded-2xl border border-slate-200 p-2 pl-3"
+                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 pl-3"
                   >
                     <button
                       type="button"
                       onClick={() => fillBeneficiary(beneficiary)}
-                      className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-violet-50"
+                      className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-violet-50 dark:hover:bg-violet-950"
                       aria-label={`Send to ${beneficiary.nickname}, account ${beneficiary.account_number}`}
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-700">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300">
                         <UserRound className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold text-slate-900">
+                        <span className="block truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                           {beneficiary.nickname}
                         </span>
-                        <span className="block truncate text-xs text-slate-500">
+                        <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                           Account {beneficiary.account_number}
                         </span>
                       </span>
@@ -658,7 +658,7 @@ export default function Transfer() {
                       onClick={() => void deleteBeneficiary(beneficiary)}
                       disabled={deletingId === beneficiary.id}
                       aria-label={`Delete beneficiary ${beneficiary.nickname}`}
-                      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950 disabled:opacity-50"
                     >
                       {deletingId === beneficiary.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -671,7 +671,7 @@ export default function Transfer() {
               </ul>
             )}
             {beneficiaryError && !showAddBeneficiary && (
-              <p role="alert" className="mt-3 text-sm font-semibold text-rose-700">
+              <p role="alert" className="mt-3 text-sm font-semibold text-rose-700 dark:text-rose-300">
                 {beneficiaryError}
               </p>
             )}

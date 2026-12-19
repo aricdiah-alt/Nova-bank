@@ -32,12 +32,12 @@ function monthlyFor(principal: number, termMonths: number, apr = APR): number {
 }
 
 const STATUS_STYLES: Record<LoanStatus, string> = {
-  pending: "bg-amber-50 text-amber-700",
-  approved: "bg-teal-50 text-teal-700",
-  active: "bg-violet-50 text-violet-700",
-  paid_off: "bg-teal-50 text-teal-700",
-  rejected: "bg-rose-50 text-rose-700",
-  defaulted: "bg-rose-50 text-rose-700",
+  pending: "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300",
+  approved: "bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300",
+  active: "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300",
+  paid_off: "bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300",
+  rejected: "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300",
+  defaulted: "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300",
 };
 
 const STATUS_LABELS: Record<LoanStatus, string> = {
@@ -248,7 +248,7 @@ export default function Loans() {
       {showForm && (
         <form
           onSubmit={apply}
-          className="mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+          className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6"
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
@@ -313,22 +313,22 @@ export default function Loans() {
           </div>
 
           {estimate && (
-            <div className="mt-5 grid gap-3 rounded-2xl bg-violet-50 p-4 text-sm sm:grid-cols-3">
+            <div className="mt-5 grid gap-3 rounded-2xl bg-violet-50 dark:bg-violet-950 p-4 text-sm sm:grid-cols-3">
               <div>
-                <p className="text-slate-500">Monthly repayment</p>
-                <p className="text-lg font-extrabold text-slate-900">
+                <p className="text-slate-500 dark:text-slate-400">Monthly repayment</p>
+                <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {formatUsd(estimate.monthly)}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Total repayable</p>
-                <p className="text-lg font-extrabold text-slate-900">
+                <p className="text-slate-500 dark:text-slate-400">Total repayable</p>
+                <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {formatUsd(estimate.total)}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Rate</p>
-                <p className="text-lg font-extrabold text-slate-900">
+                <p className="text-slate-500 dark:text-slate-400">Rate</p>
+                <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {(APR * 100).toFixed(0)}% APR fixed
                 </p>
               </div>
@@ -343,7 +343,7 @@ export default function Loans() {
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             Submit application
           </button>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
             Applications are reviewed before any money is paid out. You will
             see the decision on this page.
           </p>
@@ -353,10 +353,10 @@ export default function Loans() {
       {loading ? (
         <SkeletonRows rows={2} />
       ) : loans.length === 0 && !error ? (
-        <div className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-          <Landmark className="mx-auto h-10 w-10 text-violet-600" />
-          <p className="mt-3 font-bold text-slate-900">No loans yet</p>
-          <p className="mt-1 text-sm text-slate-600">
+        <div className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-sm">
+          <Landmark className="mx-auto h-10 w-10 text-violet-600 dark:text-violet-300" />
+          <p className="mt-3 font-bold text-slate-900 dark:text-slate-100">No loans yet</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             When you apply, your loan, its status and repayment schedule will
             appear here.
           </p>
@@ -382,15 +382,15 @@ export default function Loans() {
             return (
               <section
                 key={loan.id}
-                className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+                className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="truncate text-lg font-extrabold text-slate-900">
+                    <h2 className="truncate text-lg font-extrabold text-slate-900 dark:text-slate-100">
                       {formatUsd(Number(loan.principal))} loan
                       {loan.purpose ? ` for ${loan.purpose}` : ""}
                     </h2>
-                    <p className="mt-0.5 text-sm text-slate-500">
+                    <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
                       Applied {formatTxDate(loan.created_at)} · {loan.term_months}{" "}
                       months · {(Number(loan.interest_rate) * 100).toFixed(1)}%
                       APR
@@ -405,26 +405,26 @@ export default function Loans() {
 
                 <div className="mt-5 grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
                   <div>
-                    <p className="text-slate-500">Outstanding</p>
-                    <p className="text-base font-extrabold text-slate-900">
+                    <p className="text-slate-500 dark:text-slate-400">Outstanding</p>
+                    <p className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                       {formatUsd(Number(loan.outstanding_balance))}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Monthly repayment</p>
-                    <p className="text-base font-extrabold text-slate-900">
+                    <p className="text-slate-500 dark:text-slate-400">Monthly repayment</p>
+                    <p className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                       {formatUsd(Number(loan.monthly_payment))}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Total repayable</p>
-                    <p className="text-base font-extrabold text-slate-900">
+                    <p className="text-slate-500 dark:text-slate-400">Total repayable</p>
+                    <p className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                       {formatUsd(Number(loan.monthly_payment) * loan.term_months)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-slate-500">Next repayment</p>
-                    <p className="text-base font-extrabold text-slate-900">
+                    <p className="text-slate-500 dark:text-slate-400">Next repayment</p>
+                    <p className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                       {loan.status === "active" && loan.next_due_date
                         ? formatTxDate(loan.next_due_date)
                         : loan.status === "pending"
@@ -436,13 +436,13 @@ export default function Loans() {
 
                 {(loan.status === "active" || loan.status === "paid_off") && (
                   <div className="mt-5">
-                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                       <div
                         className="nova-gradient h-full rounded-full"
                         style={{ width: `${progress}%` }}
                       />
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                       {progress.toFixed(0)}% repaid
                     </p>
                   </div>
@@ -479,9 +479,9 @@ export default function Loans() {
                 </div>
 
                 {scheduleOpen && (
-                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-100">
+                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-100 dark:border-slate-800">
                     <table className="w-full text-left text-sm">
-                      <thead className="bg-slate-50 text-slate-500">
+                      <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                         <tr>
                           <th className="px-4 py-2.5 font-bold">#</th>
                           <th className="px-4 py-2.5 font-bold">Due date</th>
@@ -492,7 +492,7 @@ export default function Loans() {
                       </thead>
                       <tbody>
                         {scheduleFor(loan).map((row) => (
-                          <tr key={row.n} className="border-t border-slate-100">
+                          <tr key={row.n} className="border-t border-slate-100 dark:border-slate-800">
                             <td className="px-4 py-2.5">{row.n}</td>
                             <td className="px-4 py-2.5">
                               {row.due.toLocaleDateString("en-US", {
@@ -512,7 +512,7 @@ export default function Loans() {
                 )}
 
                 {repayOpen && loan.status === "active" && (
-                  <div className="mt-5 rounded-2xl bg-slate-50 p-4">
+                  <div className="mt-5 rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor={`repay-amount-${loan.id}`} className={labelClass}>

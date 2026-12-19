@@ -131,10 +131,10 @@ export default function Cards() {
       {loading ? (
         <SkeletonRows rows={2} />
       ) : cards.length === 0 && !error ? (
-        <div className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-          <CreditCard className="mx-auto h-10 w-10 text-violet-600" />
-          <p className="mt-3 font-bold text-slate-900">No cards yet</p>
-          <p className="mt-1 text-sm text-slate-600">
+        <div className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-sm">
+          <CreditCard className="mx-auto h-10 w-10 text-violet-600 dark:text-violet-300" />
+          <p className="mt-3 font-bold text-slate-900 dark:text-slate-100">No cards yet</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             A virtual card is created automatically when your account opens. If
             yours is missing, please contact support.
           </p>
@@ -149,7 +149,7 @@ export default function Cards() {
             return (
               <section
                 key={card.id}
-                className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+                className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6"
               >
                 <div
                   className={`relative overflow-hidden rounded-3xl p-5 text-white shadow-lg sm:p-6 ${
@@ -206,20 +206,20 @@ export default function Cards() {
 
                 <dl className="mt-5 space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-slate-500">Status</dt>
-                    <dd className="font-bold capitalize text-slate-900">
+                    <dt className="text-slate-500 dark:text-slate-400">Status</dt>
+                    <dd className="font-bold capitalize text-slate-900 dark:text-slate-100">
                       {card.status}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-slate-500">Linked account</dt>
-                    <dd className="min-w-0 truncate font-bold text-slate-900">
+                    <dt className="text-slate-500 dark:text-slate-400">Linked account</dt>
+                    <dd className="min-w-0 truncate font-bold text-slate-900 dark:text-slate-100">
                       {linked ? accountLabel(linked) : "Account"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-slate-500">Spending limit</dt>
-                    <dd className="font-bold text-slate-900">
+                    <dt className="text-slate-500 dark:text-slate-400">Spending limit</dt>
+                    <dd className="font-bold text-slate-900 dark:text-slate-100">
                       {formatUsd(Number(card.spending_limit))}
                     </dd>
                   </div>
@@ -262,7 +262,7 @@ export default function Cards() {
                   )}
                 </div>
 
-                <div className="mt-6 border-t border-slate-100 pt-5">
+                <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-5">
                   <label
                     htmlFor={`limit-${card.id}`}
                     className={labelClass}

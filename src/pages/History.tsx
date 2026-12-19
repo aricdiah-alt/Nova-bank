@@ -146,14 +146,14 @@ export default function History() {
         subtitle="Every deposit, withdrawal and transfer across your accounts."
       />
 
-      <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <section className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-1">
             <label htmlFor="history-search" className={labelClass}>
               Search description
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               <input
                 id="history-search"
                 type="search"
@@ -207,7 +207,7 @@ export default function History() {
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-4 inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50"
+            className="mt-4 inline-flex min-h-11 items-center rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             Clear filters
           </button>
@@ -221,15 +221,15 @@ export default function History() {
       {loading ? (
         <SkeletonRows rows={3} />
       ) : (
-        <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="mt-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
           {transactions.length === 0 ? (
             <div className="py-8 text-center">
-              <p className="font-bold text-slate-900">
+              <p className="font-bold text-slate-900 dark:text-slate-100">
                 {hasFilters
                   ? "No transactions match your filters"
                   : "No transactions yet"}
               </p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
                 {hasFilters
                   ? "Try a different search, account or type."
                   : "Deposits, withdrawals and transfers will show up here."}
@@ -246,7 +246,7 @@ export default function History() {
             </div>
           ) : (
             <>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {transactions.map((tx) => (
                   <TransactionRow
                     key={tx.id}
