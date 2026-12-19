@@ -100,3 +100,12 @@ export interface Transaction {
   reference?: string;
   created_at: string;
 }
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  title: string;
+  body: string | null;
+  is_read: boolean;
+  created_at: string;
+}

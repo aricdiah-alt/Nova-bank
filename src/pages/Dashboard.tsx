@@ -68,14 +68,22 @@ export default function Dashboard() {
             Your USD accounts at a glance.
           </p>
         </div>
-        <span className="relative rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-slate-600 dark:text-slate-300 shadow-sm">
+        <Link
+          to="/app/notifications"
+          aria-label={
+            unread > 0
+              ? `Notifications, ${unread} unread`
+              : "Notifications"
+          }
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+        >
           <Bell className="h-5 w-5" />
           {unread > 0 && (
             <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">
               {unread}
             </span>
           )}
-        </span>
+        </Link>
       </div>
 
       <section className="nova-gradient relative mt-7 overflow-hidden rounded-[2rem] p-7 text-white shadow-xl shadow-violet-600/25 sm:p-9">

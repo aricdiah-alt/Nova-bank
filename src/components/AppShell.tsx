@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import {
   ArrowLeftRight,
+  Bell,
   ChartPie,
   CreditCard,
   FileText,
@@ -67,6 +68,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     heading: "Account",
     items: [
+      { to: "/app/notifications", label: "Notifications", icon: Bell },
       { to: "/app/settings", label: "Settings", icon: Settings },
       { to: "/admin", label: "Admin", icon: ShieldCheck, adminOnly: true },
     ],

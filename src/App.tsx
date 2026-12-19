@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Cards from "./pages/Cards";
 import History from "./pages/History";
 import Loans from "./pages/Loans";
+import Notifications from "./pages/Notifications";
 import Landing from "./pages/Landing";
 import Placeholder from "./pages/Placeholder";
 import Portfolio from "./pages/Portfolio";
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="transfer" element={<Transfer />} />
           <Route path="cards" element={<Cards />} />
           <Route path="loans" element={<Loans />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route
             path="settings"
             element={
