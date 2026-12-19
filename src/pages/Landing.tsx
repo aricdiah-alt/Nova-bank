@@ -7,9 +7,11 @@ import {
   Landmark,
   PiggyBank,
   ShieldCheck,
+  TrendingUp,
   Wallet,
 } from "lucide-react";
 import Logo from "../components/Logo";
+import { HERO_BG_DATA_URI } from "../assets/hero-bg";
 
 const FEATURES = [
   {
@@ -81,21 +83,99 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="nova-gradient absolute inset-0" />
-        <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
-        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-5 sm:py-16 lg:grid-cols-2 lg:gap-12 lg:px-8 lg:py-24">
+      {/* Hero: animated photo background with motion-graphic accents.
+          All copy and CTAs are unchanged and sit above the layers. */}
+      <section className="relative overflow-hidden bg-[#0a1030]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <img
+            src={HERO_BG_DATA_URI}
+            alt=""
+            fetchPriority="high"
+            className="nova-hero-bg absolute inset-0 h-full w-full object-cover object-[72%_center] lg:object-center"
+          />
+          {/* Readability gradients: deep navy where the headline sits,
+              opening up toward the couple on the right. */}
+          <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(8,12,44,0.94)_0%,rgba(23,16,74,0.82)_42%,rgba(13,80,90,0.28)_78%,rgba(10,16,48,0.18)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,12,44,0.35)_0%,transparent_32%,transparent_72%,rgba(8,12,44,0.45)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white/85 to-transparent dark:from-slate-950/90" />
+          {/* Soft pulsing glows */}
+          <div className="nova-hero-glow absolute -top-24 right-[18%] h-72 w-72 rounded-full bg-teal-400/25 blur-3xl" />
+          <div
+            className="nova-hero-glow absolute -bottom-28 left-[30%] h-80 w-80 rounded-full bg-amber-300/15 blur-3xl"
+            style={{ animationDelay: "2.2s" }}
+          />
+          {/* Rising chart that draws itself above the phone area */}
+          <svg
+            viewBox="0 0 420 220"
+            className="absolute top-[6%] right-[3%] hidden w-[min(430px,46vw)] opacity-95 drop-shadow-[0_0_14px_rgba(45,212,191,0.55)] sm:block lg:top-[9%] lg:right-[5%]"
+            fill="none"
+          >
+            <defs>
+              <linearGradient id="nova-hero-chart-stroke" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stopColor="#2dd4bf" />
+                <stop offset="60%" stopColor="#7dd3fc" />
+                <stop offset="100%" stopColor="#fbbf24" />
+              </linearGradient>
+              <linearGradient id="nova-hero-chart-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M10 192 C70 178 96 150 140 156 C184 162 228 112 274 96 C320 80 368 44 410 24 L410 220 L10 220 Z"
+              fill="url(#nova-hero-chart-fill)"
+            />
+            <path
+              className="nova-hero-chart-line"
+              d="M10 192 C70 178 96 150 140 156 C184 162 228 112 274 96 C320 80 368 44 410 24"
+              stroke="url(#nova-hero-chart-stroke)"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+            <circle className="nova-hero-chart-dot" r="6" fill="#fbbf24">
+              <animateMotion
+                dur="7s"
+                repeatCount="indefinite"
+                path="M10 192 C70 178 96 150 140 156 C184 162 228 112 274 96 C320 80 368 44 410 24"
+              />
+            </circle>
+          </svg>
+          {/* Floating glass UI chips */}
+          <div className="nova-hero-chip absolute top-[15%] right-[4%] hidden items-center gap-2 rounded-2xl border border-white/25 bg-white/12 px-3.5 py-2.5 text-sm font-bold text-white shadow-xl backdrop-blur-md md:flex lg:right-[7%]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/85">
+              <TrendingUp className="h-4.5 w-4.5" />
+            </span>
+            Savings +4.10%
+          </div>
+          <div
+            className="nova-hero-chip absolute bottom-[13%] left-[44%] hidden items-center gap-2 rounded-2xl border border-white/25 bg-white/12 px-3.5 py-2.5 text-sm font-bold text-white shadow-xl backdrop-blur-md xl:flex"
+            style={{ animationDelay: "1.4s" }}
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-600/85">
+              <ArrowLeftRight className="h-4.5 w-4.5" />
+            </span>
+            Transfer sent
+          </div>
+          <div
+            className="nova-hero-chip absolute top-[42%] right-[2%] hidden items-center gap-2 rounded-2xl border border-white/25 bg-white/12 px-3.5 py-2.5 text-sm font-bold text-white shadow-xl backdrop-blur-md lg:flex"
+            style={{ animationDelay: "2.6s" }}
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/85">
+              <CreditCard className="h-4.5 w-4.5" />
+            </span>
+            Card active
+          </div>
+        </div>
+        <div className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-5 sm:py-16 lg:min-h-[640px] lg:grid-cols-2 lg:gap-12 lg:px-8 lg:py-24">
           <div className="min-w-0 text-white">
-            <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-[11px] font-bold tracking-wide uppercase sm:text-xs">
+            <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/25 bg-white/12 px-3.5 py-1.5 shadow-lg backdrop-blur-md text-[11px] font-bold tracking-wide uppercase sm:text-xs">
               <Landmark className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">USD banking, beautifully simple</span>
             </span>
-            <h1 className="mt-5 text-[2rem] leading-[1.08] font-extrabold tracking-tight text-balance sm:mt-6 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-5 text-[2rem] leading-[1.08] font-extrabold tracking-tight text-balance [text-shadow:0_2px_24px_rgba(4,8,32,0.55)] sm:mt-6 sm:text-5xl lg:text-6xl">
               Banking that feels like the future, in dollars.
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/85 sm:mt-5 sm:text-lg">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/90 [text-shadow:0_1px_16px_rgba(4,8,32,0.6)] sm:mt-5 sm:text-lg">
               Checking, savings, cards, loans and instant transfers in one
               colourful dashboard. Open your account in minutes and manage
               your dollars with confidence.
@@ -107,7 +187,7 @@ export default function Landing() {
               </Link>
               <Link
                 to="/login"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/40 px-7 py-3.5 text-base font-bold whitespace-nowrap text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white active:scale-[0.99] sm:w-auto"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/45 bg-white/8 px-7 py-3.5 text-base font-bold whitespace-nowrap text-white shadow-lg backdrop-blur-md transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white active:scale-[0.99] sm:w-auto"
               >
                 I already have an account
               </Link>
@@ -119,7 +199,7 @@ export default function Landing() {
 
           {/* Balance card */}
           <div className="relative mx-auto w-full min-w-0 max-w-md lg:mx-0 lg:justify-self-end">
-            <div className="rounded-[1.75rem] bg-white dark:bg-slate-900 p-5 shadow-2xl sm:rounded-[2rem] sm:p-7">
+            <div className="rounded-[1.75rem] bg-white/95 dark:bg-slate-900/92 p-5 shadow-2xl ring-1 ring-white/50 backdrop-blur-xl sm:rounded-[2rem] sm:p-7">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
                   Total balance

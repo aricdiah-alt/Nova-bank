@@ -81,3 +81,94 @@ svg {
     animation: none;
   }
 }
+
+/* Landing hero motion graphics: slow Ken Burns drift on the photo,
+   a self-drawing rising chart, floating glass chips and soft glows.
+   Transform and opacity only, so nothing shifts layout. */
+@keyframes nova-hero-kenburns {
+  from {
+    transform: scale(1.05) translate(0, 0);
+  }
+  to {
+    transform: scale(1.15) translate(-1.5%, 1%);
+  }
+}
+
+.nova-hero-bg {
+  transform-origin: 72% 50%;
+  animation: nova-hero-kenburns 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes nova-hero-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.nova-hero-chip {
+  animation: nova-hero-float 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes nova-hero-chart-draw {
+  0% {
+    stroke-dashoffset: 720;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  55%,
+  86% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.nova-hero-chart-line {
+  stroke-dasharray: 720;
+  stroke-dashoffset: 720;
+  animation: nova-hero-chart-draw 7s ease-in-out infinite;
+}
+
+@keyframes nova-hero-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.12);
+  }
+}
+
+.nova-hero-glow {
+  animation: nova-hero-glow 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-hero-bg,
+  .nova-hero-chip,
+  .nova-hero-glow {
+    animation: none;
+  }
+  .nova-hero-chart-line {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 0.9;
+  }
+  .nova-hero-chart-dot {
+    display: none;
+  }
+}
