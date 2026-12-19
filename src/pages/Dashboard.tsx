@@ -182,7 +182,7 @@ export default function Dashboard() {
         </div>
         {transactions.length === 0 ? (
           <p className="mt-4 text-sm text-slate-500">
-            No transactions yet. Your welcome deposits and transfers will show
+            No transactions yet. Your welcome bonus and transfers will show
             up here.
           </p>
         ) : (

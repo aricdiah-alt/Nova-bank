@@ -20,8 +20,9 @@ icons, and Supabase (Auth + Postgres with row-level security).
 - Complete database schema (`db/schema.sql`): profiles, roles, accounts,
   transactions, beneficiaries, cards, loans, loan payments, notifications;
   row-level security on every table; atomic transfer RPC; simulated
-  deposit/withdrawal RPCs; automatic profile + seeded checking ($2,500) and
-  savings ($1,000, 4.10% APY) accounts + virtual card + welcome notification
+  deposit/withdrawal RPCs; automatic profile + checking account with a $10
+  welcome bonus + savings account starting at $0 (4.10% APY) + virtual card
+  + welcome notification
   on sign-up
 
 Later phases add the transfer/accounts/history screens, cards and loans

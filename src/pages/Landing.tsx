@@ -113,8 +113,7 @@ export default function Landing() {
               </Link>
             </div>
             <p className="mt-5 text-sm leading-relaxed text-white/70">
-              New accounts start with $2,500 in checking and $1,000 in
-              savings.
+              New accounts start with a $10 welcome bonus in checking.
             </p>
           </div>
 
@@ -130,7 +129,7 @@ export default function Landing() {
                 </span>
               </div>
               <p className="mt-2 text-4xl font-extrabold tracking-tight break-all text-slate-900 sm:text-5xl">
-                $3,500.00
+                $10.00
               </p>
               <div className="mt-5 space-y-3 sm:mt-6">
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-violet-50 px-3.5 py-3.5 sm:px-4">
@@ -146,7 +145,7 @@ export default function Landing() {
                     </div>
                   </div>
                   <p className="shrink-0 font-extrabold whitespace-nowrap text-slate-900">
-                    $2,500.00
+                    $10.00
                   </p>
                 </div>
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-teal-50 px-3.5 py-3.5 sm:px-4">
@@ -164,12 +163,12 @@ export default function Landing() {
                     </div>
                   </div>
                   <p className="shrink-0 font-extrabold whitespace-nowrap text-slate-900">
-                    $1,000.00
+                    $0.00
                   </p>
                 </div>
               </div>
               <p className="mt-5 text-center text-xs leading-relaxed text-slate-400">
-                Your new account starts exactly like this.
+                Your new account starts with a $10 welcome bonus, exactly like this.
               </p>
             </div>
           </div>
@@ -218,7 +217,7 @@ export default function Landing() {
               <h3 className="mt-4 text-2xl font-extrabold">Nova Checking</h3>
               <p className="mt-2 leading-relaxed text-white/85">
                 Your everyday USD account for transfers, card spending and loan
-                repayments. Starts with a $2,500 balance.
+                repayments. Starts with a $10 welcome bonus.
               </p>
               <ul className="mt-6 space-y-2.5 text-sm leading-relaxed font-medium">
                 <li>• Instant transfers to any Nova account</li>
@@ -233,7 +232,7 @@ export default function Landing() {
               </h3>
               <p className="mt-2 leading-relaxed text-slate-600">
                 Park your dollars and watch them grow at 4.10% APY.
-                Starts with a $1,000 balance.
+                Starts at $0, ready for your first deposit.
               </p>
               <ul className="mt-6 space-y-2.5 text-sm leading-relaxed font-medium text-slate-700">
                 <li className="flex items-start gap-2">

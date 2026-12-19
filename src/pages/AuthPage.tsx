@@ -30,7 +30,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
       if (mode === "signup") {
         await signUp(email.trim(), password, fullName.trim());
         setNotice(
-          "Account created. If email confirmation is enabled in Supabase, confirm your email, then log in. Your checking ($2,500) and savings ($1,000) accounts are created automatically.",
+          "Account created. If email confirmation is enabled in Supabase, confirm your email, then log in. Your checking account comes with a $10 welcome bonus, and your savings account starts at $0.",
         );
       } else {
         await signIn(email.trim(), password);
@@ -61,7 +61,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
             </h1>
             <p className="mt-2 text-sm text-slate-600">
               {mode === "signup"
-                ? "Start with $2,500 in checking and $1,000 in savings."
+                ? "Start with a $10 welcome bonus in checking."
                 : "Log in to your Nova Bank dashboard."}
             </p>
 

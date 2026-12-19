@@ -227,7 +227,9 @@ create trigger loans_touch before update on public.loans
   for each row execute function public.touch_updated_at();
 
 -- ----------------------------------------------------------------------------
--- New-user setup: profile, seeded checking + savings, virtual card, welcome.
+-- New-user setup: profile, checking with $10 welcome bonus, savings at $0,
+-- virtual card, welcome notification. (Phase 5; see db/phase5-welcome-bonus.sql
+-- to apply this change to an existing project.)
 -- Runs as the trigger owner; the browser can never create balances directly.
 -- ----------------------------------------------------------------------------
 create or replace function public.handle_new_user()
@@ -250,19 +252,18 @@ begin
 
   insert into public.accounts
     (user_id, account_number, account_type, balance, interest_rate)
-  values (new.id, public.generate_account_number(), 'checking', 2500.00, 0)
+  values (new.id, public.generate_account_number(), 'checking', 10.00, 0)
   returning id into checking_id;
 
   insert into public.accounts
     (user_id, account_number, account_type, balance, interest_rate)
-  values (new.id, public.generate_account_number(), 'savings', 1000.00, 0.0410)
+  values (new.id, public.generate_account_number(), 'savings', 0.00, 0.0410)
   returning id into savings_id;
 
   insert into public.transactions
     (account_id, user_id, type, amount, balance_after, description)
   values
-    (checking_id, new.id, 'deposit', 2500.00, 2500.00, 'Welcome demo deposit'),
-    (savings_id, new.id, 'deposit', 1000.00, 1000.00, 'Welcome demo deposit');
+    (checking_id, new.id, 'deposit', 10.00, 10.00, 'Welcome bonus');
 
   insert into public.cards
     (user_id, account_id, card_type, card_number, expiry_month, expiry_year, cvv)
@@ -280,7 +281,7 @@ begin
   values (
     new.id,
     'Welcome to Nova Bank 🎉',
-    'Your demo accounts are ready: $2,500 in checking and $1,000 in savings (simulated USD).'
+    'Your accounts are ready. We added a $10 welcome bonus to your checking account.'
   );
 
   return new;
