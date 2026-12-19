@@ -14,7 +14,12 @@ interface AuthContextValue {
   loading: boolean;
   configured: boolean;
   isAdmin: boolean;
-  signUp: (email: string, password: string, fullName: string) => Promise<void>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+    nextPath?: string | null,
+  ) => Promise<{ hasSession: boolean }>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -58,13 +63,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(({ data }) => setIsAdmin(Boolean(data)));
   }, [user]);
 
-  async function signUp(email: string, password: string, fullName: string) {
-    const { error } = await requireSupabase().auth.signUp({
+  async function signUp(
+    email: string,
+    password: string,
+    fullName: string,
+    nextPath?: string | null,
+  ): Promise<{ hasSession: boolean }> {
+    // When email confirmation is enabled, ask Supabase to send the user
+    // back to the log in page carrying their intended destination (for
+    // example a payment link). The destination is also kept in
+    // localStorage by the caller, so it survives either way.
+    const emailRedirectTo =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/login${
+            nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""
+          }`
+        : undefined;
+    const { data, error } = await requireSupabase().auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: { data: { full_name: fullName }, emailRedirectTo },
     });
     if (error) throw error;
+    return { hasSession: Boolean(data.session) };
   }
 
   async function signIn(email: string, password: string) {

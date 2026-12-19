@@ -4,6 +4,12 @@ import { Loader2 } from "lucide-react";
 import Logo from "../components/Logo";
 import NotConfigured from "../components/NotConfigured";
 import { useAuth } from "../lib/auth";
+import {
+  clearPendingNext,
+  readPendingNext,
+  safeInternalPath,
+  storePendingNext,
+} from "../lib/redirect";
 import { supabase } from "../lib/supabase";
 
 const REF_STORAGE_KEY = "nova-bank-ref";
@@ -68,9 +74,31 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const refParam = normalizeRef(
-    new URLSearchParams(location.search).get("ref"),
-  );
+  const searchParams = new URLSearchParams(location.search);
+  const refParam = normalizeRef(searchParams.get("ref"));
+  // Intended destination after auth, for example a payment link the
+  // visitor originally opened (/pay/:slug). Carried via ?next= from
+  // PublicPay, via router state (next, or from ProtectedRoute), or via
+  // localStorage when it had to survive email confirmation.
+  const routeState = location.state as
+    | { next?: unknown; from?: unknown }
+    | null;
+  const explicitNext =
+    safeInternalPath(searchParams.get("next")) ??
+    safeInternalPath(routeState?.next) ??
+    safeInternalPath(routeState?.from);
+  const destination = explicitNext ?? readPendingNext() ?? "/app";
+
+  // Persist an explicit destination right away so it survives sign-up
+  // email confirmation and the trip back through the confirmation link.
+  useEffect(() => {
+    if (explicitNext) storePendingNext(explicitNext);
+  }, [explicitNext]);
+
+  // Once signed in, the stored destination has done its job.
+  useEffect(() => {
+    if (user) clearPendingNext();
+  }, [user]);
 
   // If a referral code was saved at sign-up (for example while waiting on
   // email confirmation), apply it as soon as a signed-in user lands here.
@@ -88,8 +116,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   }, [user, refParam]);
 
   if (!loading && user) {
-    const from = (location.state as { from?: string } | null)?.from ?? "/app";
-    return <Navigate to={from} replace />;
+    return <Navigate to={destination} replace />;
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -99,7 +126,15 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     setSubmitting(true);
     try {
       if (mode === "signup") {
-        await signUp(email.trim(), password, fullName.trim());
+        // Persist the destination before sign-up so email confirmation
+        // cannot lose it; it is cleared once the user lands there.
+        if (destination !== "/app") storePendingNext(destination);
+        const { hasSession } = await signUp(
+          email.trim(),
+          password,
+          fullName.trim(),
+          destination !== "/app" ? destination : null,
+        );
         if (refParam) {
           // Save first so the code survives email confirmation, then apply
           // right away if sign-up already created a session.
@@ -111,8 +146,17 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
             clearStoredRef();
           }
         }
+        if (hasSession) {
+          // Signed in right away: go straight back to where the visitor
+          // was headed, for example the payment link they opened.
+          clearPendingNext();
+          navigate(destination, { replace: true });
+          return;
+        }
         setNotice(
-          "Account created. If email confirmation is enabled in Supabase, confirm your email, then log in. Your checking account comes with a $10 welcome bonus, and your savings account starts at $0.",
+          destination !== "/app"
+            ? "Account created. Confirm your email using the link we sent, then log in and we will bring you back to complete your payment. Your checking account comes with a $10 welcome bonus, and your savings account starts at $0."
+            : "Account created. If email confirmation is enabled in Supabase, confirm your email, then log in. Your checking account comes with a $10 welcome bonus, and your savings account starts at $0.",
         );
       } else {
         await signIn(email.trim(), password);
@@ -125,7 +169,8 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
             clearStoredRef();
           }
         }
-        navigate("/app");
+        clearPendingNext();
+        navigate(destination, { replace: true });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -133,6 +178,15 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
       setSubmitting(false);
     }
   }
+
+  // Keep the destination (and referral code) when switching between
+  // log in and sign up, so neither is lost halfway through.
+  const switchParams = new URLSearchParams();
+  if (destination !== "/app") switchParams.set("next", destination);
+  if (refParam) switchParams.set("ref", refParam);
+  const switchQuery = switchParams.toString();
+  const loginHref = `/login${switchQuery ? `?${switchQuery}` : ""}`;
+  const signupHref = `/signup${switchQuery ? `?${switchQuery}` : ""}`;
 
   const inputClass =
     "w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-slate-900 dark:text-slate-100 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-violet-500 focus:ring-4 focus:ring-violet-100";
@@ -230,14 +284,14 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
               {mode === "signup" ? (
                 <>
                   Already have an account?{" "}
-                  <Link to="/login" className="font-bold text-violet-700 dark:text-violet-300 hover:underline">
+                  <Link to={loginHref} className="font-bold text-violet-700 dark:text-violet-300 hover:underline">
                     Log in
                   </Link>
                 </>
               ) : (
                 <>
                   New to Nova Bank?{" "}
-                  <Link to="/signup" className="font-bold text-violet-700 dark:text-violet-300 hover:underline">
+                  <Link to={signupHref} className="font-bold text-violet-700 dark:text-violet-300 hover:underline">
                     Open an account
                   </Link>
                 </>
