@@ -11,6 +11,8 @@ import History from "./pages/History";
 import Loans from "./pages/Loans";
 import Landing from "./pages/Landing";
 import Placeholder from "./pages/Placeholder";
+import Portfolio from "./pages/Portfolio";
+import Statement from "./pages/Statement";
 import Transfer from "./pages/Transfer";
 
 export default function App() {
@@ -25,11 +27,15 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/app" element={<AppShell />}>
           <Route index element={<Dashboard />} />
+          <Route path="wallet" element={<Accounts />} />
           <Route path="accounts" element={<Accounts />} />
+          <Route path="transactions" element={<History />} />
+          <Route path="history" element={<History />} />
+          <Route path="statement" element={<Statement />} />
+          <Route path="portfolio" element={<Portfolio />} />
           <Route path="transfer" element={<Transfer />} />
           <Route path="cards" element={<Cards />} />
           <Route path="loans" element={<Loans />} />
-          <Route path="history" element={<History />} />
           <Route
             path="settings"
             element={

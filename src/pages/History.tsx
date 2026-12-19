@@ -142,7 +142,7 @@ export default function History() {
   return (
     <div>
       <PageHeader
-        title="History"
+        title="Transaction"
         subtitle="Every deposit, withdrawal and transfer across your accounts."
       />
 

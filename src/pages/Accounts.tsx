@@ -151,8 +151,8 @@ export default function Accounts() {
   return (
     <div>
       <PageHeader
-        title="Accounts"
-        subtitle="Your checking and savings accounts, balances and account numbers."
+        title="All wallet"
+        subtitle="All your wallets in one place: checking and savings balances, account numbers and quick actions."
       />
 
       {error && <ErrorBanner message={error} onRetry={() => void load()} />}
