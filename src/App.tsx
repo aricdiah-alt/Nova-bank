@@ -3,10 +3,13 @@ import AppShell from "./components/AppShell";
 import Preloader from "./components/Preloader";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Accounts from "./pages/Accounts";
+import AddFund from "./pages/AddFund";
 import Admin from "./pages/Admin";
+import BulkPayment from "./pages/BulkPayment";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import Cards from "./pages/Cards";
+import FxTools from "./pages/FxTools";
 import History from "./pages/History";
 import Loans from "./pages/Loans";
 import Notifications from "./pages/Notifications";
@@ -15,6 +18,7 @@ import Placeholder from "./pages/Placeholder";
 import Portfolio from "./pages/Portfolio";
 import Statement from "./pages/Statement";
 import Transfer from "./pages/Transfer";
+import Withdraw from "./pages/Withdraw";
 
 export default function App() {
   return (
@@ -35,6 +39,10 @@ export default function App() {
           <Route path="statement" element={<Statement />} />
           <Route path="portfolio" element={<Portfolio />} />
           <Route path="transfer" element={<Transfer />} />
+          <Route path="add-fund" element={<AddFund />} />
+          <Route path="withdraw" element={<Withdraw />} />
+          <Route path="bulk-payment" element={<BulkPayment />} />
+          <Route path="fx-tools" element={<FxTools />} />
           <Route path="cards" element={<Cards />} />
           <Route path="loans" element={<Loans />} />
           <Route path="notifications" element={<Notifications />} />
