@@ -1,9 +1,62 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import Logo from "../components/Logo";
 import NotConfigured from "../components/NotConfigured";
 import { useAuth } from "../lib/auth";
+import { supabase } from "../lib/supabase";
+
+const REF_STORAGE_KEY = "nova-bank-ref";
+
+/** Referral codes are uppercase alphanumeric; anything else is ignored. */
+function normalizeRef(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const code = raw.trim().toUpperCase();
+  return /^[A-Z0-9]{4,32}$/.test(code) ? code : null;
+}
+
+/**
+ * Best effort: record who referred this member. Never blocks or breaks
+ * the auth flow, and never overwrites an existing referred_by value.
+ * Returns true when there is nothing left to retry.
+ */
+async function applyReferral(userId: string, ref: string): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ referred_by: ref })
+      .eq("id", userId)
+      .is("referred_by", null);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+function storeRef(ref: string) {
+  try {
+    localStorage.setItem(REF_STORAGE_KEY, ref);
+  } catch {
+    // Storage may be unavailable; referral capture is best effort.
+  }
+}
+
+function readStoredRef(): string | null {
+  try {
+    return normalizeRef(localStorage.getItem(REF_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function clearStoredRef() {
+  try {
+    localStorage.removeItem(REF_STORAGE_KEY);
+  } catch {
+    // Ignore; a stale code only retries a no-op update.
+  }
+}
 
 export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const { user, loading, configured, signIn, signUp } = useAuth();
@@ -15,6 +68,24 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const refParam = normalizeRef(
+    new URLSearchParams(location.search).get("ref"),
+  );
+
+  // If a referral code was saved at sign-up (for example while waiting on
+  // email confirmation), apply it as soon as a signed-in user lands here.
+  useEffect(() => {
+    if (!user) return;
+    const pending = refParam ?? readStoredRef();
+    if (!pending) return;
+    let cancelled = false;
+    applyReferral(user.id, pending).then((done) => {
+      if (!cancelled && done) clearStoredRef();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, refParam]);
 
   if (!loading && user) {
     const from = (location.state as { from?: string } | null)?.from ?? "/app";
@@ -29,11 +100,31 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     try {
       if (mode === "signup") {
         await signUp(email.trim(), password, fullName.trim());
+        if (refParam) {
+          // Save first so the code survives email confirmation, then apply
+          // right away if sign-up already created a session.
+          storeRef(refParam);
+          const { data } = supabase
+            ? await supabase.auth.getUser().catch(() => ({ data: { user: null } }))
+            : { data: { user: null } };
+          if (data.user && (await applyReferral(data.user.id, refParam))) {
+            clearStoredRef();
+          }
+        }
         setNotice(
           "Account created. If email confirmation is enabled in Supabase, confirm your email, then log in. Your checking account comes with a $10 welcome bonus, and your savings account starts at $0.",
         );
       } else {
         await signIn(email.trim(), password);
+        const pending = refParam ?? readStoredRef();
+        if (pending && supabase) {
+          const { data } = await supabase.auth
+            .getUser()
+            .catch(() => ({ data: { user: null } }));
+          if (data.user && (await applyReferral(data.user.id, pending))) {
+            clearStoredRef();
+          }
+        }
         navigate("/app");
       }
     } catch (err) {

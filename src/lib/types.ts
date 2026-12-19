@@ -5,6 +5,11 @@ export interface Profile {
   id: string;
   email: string;
   full_name: string | null;
+  phone?: string | null;
+  referral_code?: string | null;
+  referred_by?: string | null;
+  preferences?: Record<string, unknown> | null;
+  transaction_pin_hash?: string | null;
   created_at: string;
 }
 
@@ -108,4 +113,93 @@ export interface Notification {
   body: string | null;
   is_read: boolean;
   created_at: string;
+}
+
+export interface PaymentLink {
+  id: string;
+  user_id: string;
+  slug: string;
+  account_id: string | null;
+  account_number: string;
+  payee_name: string;
+  amount: number | null;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DpsPlan {
+  id: string;
+  user_id: string;
+  account_id: string;
+  monthly_amount: number;
+  tenure_months: number;
+  interest_rate: number;
+  installments_paid: number;
+  accumulated: number;
+  status: "active" | "completed" | "cancelled";
+  next_due_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FdrDeposit {
+  id: string;
+  user_id: string;
+  account_id: string;
+  principal: number;
+  interest_rate: number;
+  term_months: number;
+  maturity_date: string;
+  maturity_value: number;
+  status: "active" | "closed";
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RewardEntry {
+  id: string;
+  user_id: string;
+  points: number;
+  reason: string;
+  reference: string | null;
+  created_at: string;
+}
+
+export interface BusinessAccount {
+  id: string;
+  user_id: string;
+  business_name: string;
+  business_type: string;
+  registration_number: string | null;
+  monthly_volume: string | null;
+  status: "active" | "pending";
+  account_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  user_id: string;
+  subject: string;
+  category: string;
+  message: string;
+  status: "open" | "in_progress" | "resolved" | "closed";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IdVerification {
+  id: string;
+  user_id: string;
+  id_type: string;
+  id_number: string;
+  legal_name: string;
+  date_of_birth: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  updated_at: string;
 }

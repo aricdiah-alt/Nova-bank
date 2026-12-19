@@ -10,22 +10,37 @@ import {
   ArrowLeftRight,
   ArrowUpFromLine,
   Bell,
+  Briefcase,
   ChartPie,
+  ChevronDown,
   CreditCard,
   FileText,
+  Gift,
   Globe,
   History,
+  IdCard,
+  KeyRound,
   Landmark,
   Layers,
   LayoutDashboard,
+  LifeBuoy,
+  Link2,
+  ListChecks,
   LogOut,
   Menu,
   Moon,
+  PiggyBank,
   PlusCircle,
+  QrCode,
+  Receipt,
   ReceiptText,
   Settings,
-  Sun,
   ShieldCheck,
+  SlidersHorizontal,
+  Sun,
+  UserRound,
+  Users,
+  Vault,
   Wallet,
   X,
   type LucideIcon,
@@ -39,6 +54,8 @@ interface NavItem {
   icon: LucideIcon;
   end?: boolean;
   adminOnly?: boolean;
+  /** Expandable dropdown group (Settings). */
+  children?: NavItem[];
 }
 
 interface NavSection {
@@ -70,14 +87,50 @@ const NAV_SECTIONS: NavSection[] = [
       { to: "/app/bulk-payment", label: "Bulk payment", icon: Layers },
       { to: "/app/fx-tools", label: "FX tools", icon: Globe },
       { to: "/app/cards", label: "Cards", icon: CreditCard },
+    ],
+  },
+  {
+    heading: "Pay",
+    items: [
+      { to: "/app/pay-bill", label: "Pay bill", icon: Receipt },
+      { to: "/app/scan-to-pay", label: "Scan to pay", icon: QrCode },
+      { to: "/app/payment-links", label: "Payment links", icon: Link2 },
+      { to: "/app/payment-made", label: "Payment made", icon: ListChecks },
+    ],
+  },
+  {
+    heading: "Grow",
+    items: [
+      { to: "/app/dps", label: "DPS", icon: PiggyBank },
+      { to: "/app/fdr", label: "FDR", icon: Vault },
       { to: "/app/loans", label: "Loans", icon: Landmark },
+    ],
+  },
+  {
+    heading: "Earn",
+    items: [
+      { to: "/app/referral", label: "Referral", icon: Users },
+      { to: "/app/reward", label: "Reward", icon: Gift },
     ],
   },
   {
     heading: "Account",
     items: [
-      { to: "/app/notifications", label: "Notifications", icon: Bell },
-      { to: "/app/settings", label: "Settings", icon: Settings },
+      { to: "/app/business-account", label: "Business Account", icon: Briefcase },
+      { to: "/app/support", label: "Support", icon: LifeBuoy },
+      {
+        to: "/app/settings",
+        label: "Settings",
+        icon: Settings,
+        children: [
+          { to: "/app/settings/profile", label: "Profile settings", icon: UserRound },
+          { to: "/app/settings/password", label: "Change password", icon: KeyRound },
+          { to: "/app/settings/security", label: "Security settings", icon: ShieldCheck },
+          { to: "/app/settings/id-verification", label: "ID Verification", icon: IdCard },
+          { to: "/app/settings/actions", label: "Action settings", icon: SlidersHorizontal },
+          { to: "/app/settings/notifications", label: "Notifications", icon: Bell },
+        ],
+      },
       { to: "/admin", label: "Admin", icon: ShieldCheck, adminOnly: true },
     ],
   },
@@ -97,6 +150,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // Initial theme class is set before paint by the inline script in
   // index.html (saved choice, else system preference).
   const [dark, setDark] = useState(() =>
@@ -261,18 +315,65 @@ export default function AppShell() {
                   {section.heading}
                 </p>
                 <div className="flex flex-col gap-1.5">
-                  {items.map(({ to, label, icon: Icon, end }) => (
-                    <NavLink
-                      key={to}
-                      to={to}
-                      end={end}
-                      className={linkClass}
-                      onClick={() => setNavOpen(false)}
-                    >
-                      <Icon className="h-5 w-5 shrink-0" />
-                      {label}
-                    </NavLink>
-                  ))}
+                  {items.map((item) => {
+                    const { to, label, icon: Icon, end, children } = item;
+                    if (children && children.length > 0) {
+                      const childActive = children.some(
+                        (child) => location.pathname === child.to,
+                      );
+                      const expanded = settingsOpen || childActive;
+                      return (
+                        <div key={to} className="flex flex-col gap-1.5">
+                          <button
+                            type="button"
+                            aria-expanded={expanded}
+                            onClick={() => setSettingsOpen((open) => !open)}
+                            className={`flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-violet-300 ${
+                              childActive
+                                ? "nova-gradient text-white shadow-lg shadow-violet-600/25"
+                                : "text-slate-600 dark:text-slate-300 hover:bg-violet-50 dark:hover:bg-violet-950 hover:text-violet-700 dark:hover:text-violet-300"
+                            }`}
+                          >
+                            <Icon className="h-5 w-5 shrink-0" />
+                            <span className="flex-1">{label}</span>
+                            <ChevronDown
+                              className={`h-4 w-4 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`}
+                            />
+                          </button>
+                          {expanded && (
+                            <div className="ml-4 flex flex-col gap-1.5 border-l border-slate-200 pl-3 dark:border-slate-800">
+                              {children.map((child) => {
+                                const ChildIcon = child.icon;
+                                return (
+                                  <NavLink
+                                    key={child.to}
+                                    to={child.to}
+                                    className={linkClass}
+                                    onClick={() => setNavOpen(false)}
+                                  >
+                                    <ChildIcon className="h-5 w-5 shrink-0" />
+                                    {child.label}
+                                  </NavLink>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+                    return (
+                      <NavLink
+                        key={to}
+                        to={to}
+                        end={end}
+                        className={linkClass}
+                        onClick={() => setNavOpen(false)}
+                      >
+                        <Icon className="h-5 w-5 shrink-0" />
+                        {label}
+                      </NavLink>
+                    );
+                  })}
                 </div>
               </div>
             );
