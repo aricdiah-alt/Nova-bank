@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -8,6 +8,8 @@ import {
   LayoutDashboard,
   Loader2,
   Lock,
+  LogOut,
+  Menu,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -216,8 +218,25 @@ const smallButtonClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function Admin() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, user, signOut } = useAuth();
   const [tab, setTab] = useState<AdminTab>("overview");
+  const [navOpen, setNavOpen] = useState(false);
+  const navCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    navCloseRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [navOpen]);
   const [data, setData] = useState<AdminData | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -1541,19 +1560,161 @@ export default function Admin() {
     );
   }
 
+  const currentTab = TABS.find((item) => item.id === tab) ?? TABS[0];
+
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-6 lg:px-8">
-        <Logo />
-        <Link
-          to="/app"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-violet-700 shadow-sm hover:bg-violet-50"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to dashboard
-        </Link>
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => setNavOpen(true)}
+              aria-label="Open admin navigation menu"
+              aria-expanded={navOpen}
+              aria-controls="admin-side-nav"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-700 shadow-sm transition hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+            >
+              <Menu className="h-6 w-6" />
+              {pendingLoans.length > 0 && (
+                <span className="sr-only">
+                  {pendingLoans.length} loans waiting for approval
+                </span>
+              )}
+            </button>
+          ) : (
+            <Logo />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base leading-tight font-extrabold text-slate-900 sm:text-lg">
+              Admin panel
+            </p>
+            {isAdmin && (
+              <p className="truncate text-xs font-semibold text-slate-500 sm:text-sm">
+                {currentTab.label}
+                {user?.email ? `, signed in as ${user.email}` : ""}
+              </p>
+            )}
+          </div>
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void loadData()}
+              aria-label="Refresh admin data"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-3 py-2 text-sm font-bold text-violet-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          )}
+        </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+      {isAdmin && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setNavOpen(false)}
+            className={`fixed inset-0 z-50 bg-slate-950/50 transition-opacity duration-300 ${
+              navOpen
+                ? "pointer-events-auto opacity-100"
+                : "pointer-events-none opacity-0"
+            }`}
+          />
+          <aside
+            id="admin-side-nav"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin navigation"
+            aria-hidden={!navOpen}
+            className={`fixed inset-y-0 left-0 z-[60] flex w-[85vw] max-w-xs flex-col bg-white shadow-2xl transition-[transform,visibility] duration-300 ease-out ${
+              navOpen
+                ? "visible translate-x-0"
+                : "invisible -translate-x-full"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+              <Logo />
+              <button
+                ref={navCloseRef}
+                type="button"
+                onClick={() => setNavOpen(false)}
+                aria-label="Close admin navigation menu"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="px-5 pt-4 text-xs font-extrabold tracking-wide text-slate-500 uppercase">
+              Admin panel
+            </p>
+            <nav
+              aria-label="Admin sections"
+              className="flex-1 space-y-1 overflow-y-auto px-3 py-3"
+            >
+              {TABS.map(({ id, label, icon: Icon }) => {
+                const active = tab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setTab(id);
+                      setNavOpen(false);
+                    }}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 ${
+                      active
+                        ? "nova-gradient text-white shadow-lg shadow-violet-600/25"
+                        : "text-slate-700 hover:bg-violet-50 hover:text-violet-700"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    {id === "loans" && pendingLoans.length > 0 && (
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                          active
+                            ? "bg-white text-violet-700"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {pendingLoans.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+            <div className="space-y-1 border-t border-slate-100 px-3 py-3">
+              <Link
+                to="/app"
+                onClick={() => setNavOpen(false)}
+                className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-extrabold text-violet-700 transition hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+              >
+                <ArrowLeft className="h-5 w-5 shrink-0" />
+                Back to dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setNavOpen(false);
+                  void signOut();
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-extrabold text-slate-700 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+              >
+                <LogOut className="h-5 w-5 shrink-0" />
+                Sign out
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
+
+      <main className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 lg:px-8">
         {!isAdmin ? (
           <div className="rounded-3xl border border-rose-200 bg-rose-50 p-8 text-center sm:p-10">
             <ShieldAlert className="mx-auto h-10 w-10 text-rose-600" />
@@ -1572,57 +1733,7 @@ export default function Admin() {
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-                  Admin panel
-                </h1>
-                <p className="mt-1 text-slate-600">
-                  Customers, accounts, loans, cards and transactions in one
-                  place.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => void loadData()}
-                className={secondaryButtonClass}
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-                />
-                Refresh
-              </button>
-            </div>
-
-            <nav
-              aria-label="Admin sections"
-              className="mt-6 flex gap-2 overflow-x-auto pb-2"
-            >
-              {TABS.map(({ id, label, icon: Icon }) => {
-                const active = tab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setTab(id)}
-                    aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold shadow-sm transition ${active ? "nova-gradient text-white shadow-violet-600/25" : "bg-white text-slate-600 hover:bg-violet-50 hover:text-violet-700"}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {label}
-                    {id === "loans" && pendingLoans.length > 0 && (
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${active ? "bg-white text-violet-700" : "bg-amber-100 text-amber-800"}`}
-                      >
-                        {pendingLoans.length}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-
+            <h1 className="sr-only">Admin panel, {currentTab.label}</h1>
             {success && <SuccessBanner>{success}</SuccessBanner>}
             {actionError && <ErrorBanner message={actionError} />}
             {loadError && (
