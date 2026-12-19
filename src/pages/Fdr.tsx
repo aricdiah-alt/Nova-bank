@@ -174,6 +174,7 @@ export default function Fdr() {
       const { data, error: depositsError } = await requireSupabase()
         .from("fdr_deposits")
         .select("*")
+        .eq("user_id", user?.id ?? "")
         .order("created_at", { ascending: false });
       if (depositsError) throw depositsError;
       setDeposits((data as FdrDeposit[] | null) ?? []);
@@ -188,7 +189,7 @@ export default function Fdr() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (user) void load();
@@ -338,6 +339,7 @@ export default function Fdr() {
         .from("fdr_deposits")
         .update({ status: "closed", closed_at: new Date().toISOString() })
         .eq("id", deposit.id)
+        .eq("user_id", user?.id ?? "")
         .eq("status", "active")
         .select("id");
       if (updateError) throw updateError;

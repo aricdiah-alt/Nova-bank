@@ -171,6 +171,7 @@ export default function Dps() {
       const { data, error: plansError } = await requireSupabase()
         .from("dps_plans")
         .select("*")
+        .eq("user_id", user?.id ?? "")
         .order("created_at", { ascending: false });
       if (plansError) throw plansError;
       setPlans((data as DpsPlan[] | null) ?? []);
@@ -185,7 +186,7 @@ export default function Dps() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (user) void load();
@@ -356,6 +357,7 @@ export default function Dps() {
             : addMonthsToDateOnly(plan.next_due_date, 1),
         })
         .eq("id", plan.id)
+        .eq("user_id", user?.id ?? "")
         .eq("status", "active")
         .select("id");
       if (updateError) throw updateError;
@@ -431,6 +433,7 @@ export default function Dps() {
         .from("dps_plans")
         .update({ status: "cancelled", next_due_date: null })
         .eq("id", plan.id)
+        .eq("user_id", user?.id ?? "")
         .eq("status", "active")
         .select("id");
       if (updateError) throw updateError;

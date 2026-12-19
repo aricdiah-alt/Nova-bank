@@ -1,11 +1,21 @@
 import { requireSupabase } from "./supabase";
 import type { Account, TransactionType } from "./types";
 
-/** Load the signed-in user's accounts (RLS scopes rows to the owner). */
+/**
+ * Load the signed-in user's accounts. Explicitly filtered by user_id:
+ * RLS alone is not enough because admin policies can read every row, and
+ * the customer UI must only ever show the signed-in user's own accounts.
+ */
 export async function fetchAccounts(): Promise<Account[]> {
-  const { data, error } = await requireSupabase()
+  const supabase = requireSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
     .from("accounts")
     .select("*")
+    .eq("user_id", user.id)
     .order("account_type");
   if (error) throw error;
   return (data as Account[] | null) ?? [];

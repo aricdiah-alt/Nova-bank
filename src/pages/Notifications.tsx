@@ -19,6 +19,7 @@ export default function Notifications() {
     const { data, error: err } = await supabase
       .from("notifications")
       .select("*")
+      .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100);
     if (err) {
@@ -43,7 +44,8 @@ export default function Notifications() {
     const { error: err } = await supabase
       .from("notifications")
       .update({ is_read: true })
-      .eq("id", item.id);
+      .eq("id", item.id)
+      .eq("user_id", user?.id ?? "");
     if (err) {
       setItems((prev) =>
         prev.map((n) => (n.id === item.id ? { ...n, is_read: false } : n)),
@@ -60,6 +62,7 @@ export default function Notifications() {
     const { error: err } = await supabase
       .from("notifications")
       .update({ is_read: true })
+      .eq("user_id", user?.id ?? "")
       .eq("is_read", false);
     if (err) {
       setItems(previous);

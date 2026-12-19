@@ -57,6 +57,7 @@ export default function Accounts() {
           const { data } = await requireSupabase()
             .from("transactions")
             .select("*")
+            .eq("user_id", user?.id ?? "")
             .eq("account_id", acct.id)
             .order("created_at", { ascending: false })
             .limit(4);
@@ -69,7 +70,7 @@ export default function Accounts() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (user) void load();

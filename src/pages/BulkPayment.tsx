@@ -83,6 +83,7 @@ export default function BulkPayment() {
         requireSupabase()
           .from("beneficiaries")
           .select("*")
+          .eq("user_id", user?.id ?? "")
           .order("nickname"),
       ]);
       if (benRes.error) throw benRes.error;
@@ -96,7 +97,7 @@ export default function BulkPayment() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (user) void load();

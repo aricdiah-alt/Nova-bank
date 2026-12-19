@@ -6,12 +6,14 @@ import {
   PageHeader,
   SkeletonRows,
 } from "../components/banking";
+import { useAuth } from "../lib/auth";
 import { accountLabel, fetchAccounts, friendlyError } from "../lib/banking";
 import { formatUsd } from "../lib/format";
 import { requireSupabase } from "../lib/supabase";
 import type { Account, Loan } from "../lib/types";
 
 export default function Portfolio() {
+  const { user } = useAuth();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +31,7 @@ export default function Portfolio() {
           requireSupabase()
             .from("loans")
             .select("*")
+            .eq("user_id", user?.id ?? "")
             .order("created_at", { ascending: false }),
         ]);
         if (cancelled) return;
@@ -44,7 +47,7 @@ export default function Portfolio() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, user]);
 
   const checking = accounts
     .filter((a) => a.account_type === "checking")

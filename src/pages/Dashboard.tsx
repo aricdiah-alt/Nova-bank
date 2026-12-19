@@ -29,15 +29,17 @@ export default function Dashboard() {
     let cancelled = false;
     (async () => {
       const [accountsRes, txRes, notifRes] = await Promise.all([
-        supabase.from("accounts").select("*").order("account_type"),
+        supabase.from("accounts").select("*").eq("user_id", user.id).order("account_type"),
         supabase
           .from("transactions")
           .select("*")
+          .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(6),
         supabase
           .from("notifications")
           .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
           .eq("is_read", false),
       ]);
       if (cancelled) return;

@@ -9,6 +9,7 @@ import {
   labelClass,
   primaryButtonClass,
 } from "../components/banking";
+import { useAuth } from "../lib/auth";
 import { accountLabel, fetchAccounts, friendlyError } from "../lib/banking";
 import { formatUsd } from "../lib/format";
 import { requireSupabase } from "../lib/supabase";
@@ -30,6 +31,7 @@ function monthOptions(): { value: string; label: string }[] {
 }
 
 export default function Statement() {
+  const { user } = useAuth();
   const months = useMemo(monthOptions, []);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountId, setAccountId] = useState("");
@@ -73,6 +75,7 @@ export default function Statement() {
       const { data, error: txError } = await requireSupabase()
         .from("transactions")
         .select("*")
+        .eq("user_id", user?.id ?? "")
         .eq("account_id", accountId)
         .gte("created_at", start.toISOString())
         .lt("created_at", end.toISOString())
@@ -89,7 +92,7 @@ export default function Statement() {
     return () => {
       cancelled = true;
     };
-  }, [accountId, month, reloadKey]);
+  }, [accountId, month, reloadKey, user]);
 
   const account = accounts.find((a) => a.id === accountId);
   const moneyIn = transactions

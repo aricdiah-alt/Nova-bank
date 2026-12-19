@@ -85,6 +85,7 @@ export default function History() {
         let query = requireSupabase()
           .from("transactions")
           .select("*")
+          .eq("user_id", user?.id ?? "")
           .order("created_at", { ascending: false })
           .range(offset, offset + PAGE_SIZE - 1);
 
@@ -123,7 +124,7 @@ export default function History() {
         }
       }
     },
-    [accountFilter, typeFilter, debouncedSearch],
+    [accountFilter, typeFilter, debouncedSearch, user],
   );
 
   useEffect(() => {

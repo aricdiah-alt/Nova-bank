@@ -252,6 +252,7 @@ export default function PaymentLinks() {
         .from("payment_links")
         .update({ is_active: !link.is_active })
         .eq("id", link.id)
+        .eq("user_id", user?.id ?? "")
         .select("*")
         .single();
       if (updateError) throw updateError;
@@ -278,7 +279,8 @@ export default function PaymentLinks() {
       const { error: deleteError } = await requireSupabase()
         .from("payment_links")
         .delete()
-        .eq("id", link.id);
+        .eq("id", link.id)
+        .eq("user_id", user?.id ?? "");
       if (deleteError) throw deleteError;
       setLinks((current) => current.filter((item) => item.id !== link.id));
       setConfirmDeleteId(null);

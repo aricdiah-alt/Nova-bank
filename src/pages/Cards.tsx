@@ -40,7 +40,7 @@ export default function Cards() {
       const supabase = requireSupabase();
       const [accts, cardsRes, profileRes] = await Promise.all([
         fetchAccounts(),
-        supabase.from("cards").select("*").order("created_at"),
+        supabase.from("cards").select("*").eq("user_id", user?.id ?? "").order("created_at"),
         supabase.from("profiles").select("full_name").eq("id", user?.id ?? "").maybeSingle(),
       ]);
       if (cardsRes.error) throw cardsRes.error;
@@ -72,7 +72,8 @@ export default function Cards() {
       const { error: updateError } = await requireSupabase()
         .from("cards")
         .update({ status: next })
-        .eq("id", card.id);
+        .eq("id", card.id)
+        .eq("user_id", user?.id ?? "");
       if (updateError) throw updateError;
       setCards((prev) =>
         prev.map((c) => (c.id === card.id ? { ...c, status: next } : c)),
@@ -103,7 +104,8 @@ export default function Cards() {
       const { error: updateError } = await requireSupabase()
         .from("cards")
         .update({ spending_limit: value })
-        .eq("id", card.id);
+        .eq("id", card.id)
+        .eq("user_id", user?.id ?? "");
       if (updateError) throw updateError;
       setCards((prev) =>
         prev.map((c) =>

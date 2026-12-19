@@ -94,6 +94,7 @@ export default function Loans() {
         requireSupabase()
           .from("loans")
           .select("*")
+          .eq("user_id", user?.id ?? "")
           .order("created_at", { ascending: false }),
       ]);
       if (loansRes.error) throw loansRes.error;
@@ -109,7 +110,7 @@ export default function Loans() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (user) void load();

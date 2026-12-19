@@ -80,6 +80,7 @@ export default function Transfer() {
         requireSupabase()
           .from("beneficiaries")
           .select("*")
+          .eq("user_id", user?.id ?? "")
           .order("nickname"),
       ]);
       if (benRes.error) throw benRes.error;
@@ -93,7 +94,7 @@ export default function Transfer() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (user) void load();
@@ -260,7 +261,8 @@ export default function Transfer() {
       const { error: deleteError } = await requireSupabase()
         .from("beneficiaries")
         .delete()
-        .eq("id", beneficiary.id);
+        .eq("id", beneficiary.id)
+        .eq("user_id", user?.id ?? "");
       if (deleteError) throw deleteError;
       setBeneficiaries((current) =>
         current.filter((b) => b.id !== beneficiary.id),
