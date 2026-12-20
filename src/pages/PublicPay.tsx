@@ -82,11 +82,9 @@ function Shell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         {children}
       </main>
-      <footer className="mx-auto w-full max-w-3xl px-4 pb-8 text-center sm:px-6">
-        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-          © Nova Bank 2026
-        </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
+      <footer className="w-full bg-[#13294b] px-4 py-6 text-center sm:px-6">
+        <p className="text-xs font-semibold text-white">© Nova Bank 2026</p>
+        <p className="mx-auto mt-1 max-w-xl text-[11px] leading-relaxed text-slate-300/80">
           Nova Bank is a digital banking demonstration platform. Balances are
           simulated and no real funds are held or moved.
         </p>

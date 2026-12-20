@@ -340,13 +340,11 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200 dark:border-slate-800">
+      <footer className="bg-[#13294b]">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-5 lg:px-8">
           <Logo />
-          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-            © Nova Bank 2026
-          </p>
-          <p className="max-w-xl text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+          <p className="text-sm font-semibold text-white">© Nova Bank 2026</p>
+          <p className="max-w-xl text-xs leading-relaxed text-slate-300/80">
             Nova Bank is a digital banking demonstration platform. Balances
             are simulated and no real funds are held or moved.
           </p>
