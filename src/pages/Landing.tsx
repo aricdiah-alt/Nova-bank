@@ -1,13 +1,21 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeftRight,
   ArrowRight,
   BadgePercent,
+  BellRing,
   CreditCard,
+  Globe,
   Landmark,
+  Link2,
   PiggyBank,
+  ReceiptText,
+  Repeat,
+  Send,
   ShieldCheck,
   TrendingUp,
+  Users,
   Wallet,
 } from "lucide-react";
 import Logo from "../components/Logo";
@@ -52,6 +60,91 @@ const FEATURES = [
   },
 ];
 
+const TOOLS = [
+  {
+    number: "01",
+    icon: ReceiptText,
+    title: "Invoices",
+    text: "Create a payment request in seconds and share it with anyone, so getting paid feels effortless.",
+    chip: "bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300",
+  },
+  {
+    number: "02",
+    icon: Repeat,
+    title: "Subscriptions",
+    text: "Set up recurring savings plans like DPS and build your balance automatically, month after month.",
+    chip: "bg-teal-100 dark:bg-teal-900 text-teal-700 dark:text-teal-300",
+  },
+  {
+    number: "03",
+    icon: Link2,
+    title: "Payment links",
+    text: "Share one simple link and receive dollars straight into your Nova Bank account.",
+    chip: "bg-fuchsia-100 dark:bg-fuchsia-900 text-fuchsia-700 dark:text-fuchsia-300",
+  },
+  {
+    number: "04",
+    icon: Globe,
+    title: "Multi-currency",
+    text: "Use built-in FX tools to convert between currencies and see live rates before you move money.",
+    chip: "bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300",
+  },
+  {
+    number: "05",
+    icon: BellRing,
+    title: "Reminders",
+    text: "Get notified about payments, due dates and account activity, so nothing important slips past you.",
+    chip: "bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300",
+  },
+  {
+    number: "06",
+    icon: Send,
+    title: "Payouts",
+    text: "Pay many people at once with bulk payments, perfect for teams, family and business.",
+    chip: "bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300",
+  },
+];
+
+/* Counts up to 20 when the stat panel scrolls into view.
+   Shows the final value immediately if reduced motion is preferred. */
+function useCountUp(target: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target);
+      return;
+    }
+    let frame = 0;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0]?.isIntersecting) return;
+        observer.disconnect();
+        const start = performance.now();
+        const duration = 1400;
+        const tick = (now: number) => {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setValue(Math.round(eased * target));
+          if (progress < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [target]);
+
+  return { ref, value };
+}
+
 /* Shared CTA styles so every create-account button looks and behaves the same. */
 /* On the gradient hero, a solid white button gives the strongest contrast. */
 const primaryCta =
@@ -60,6 +153,8 @@ const primaryCtaOnLight =
   "nova-gradient inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-8 py-4 text-base font-bold text-white shadow-xl shadow-violet-600/30 transition hover:opacity-95 hover:shadow-2xl hover:shadow-violet-600/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-violet-600 active:scale-[0.99] sm:w-auto";
 
 export default function Landing() {
+  const { ref: statRef, value: userCount } = useCountUp(20);
+
   return (
     <div className="min-h-screen overflow-x-clip bg-white dark:bg-slate-950">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5 lg:px-8">
@@ -337,6 +432,80 @@ export default function Landing() {
               <ArrowRight className="h-5 w-5 shrink-0" />
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* Tools and community */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-5 sm:py-16 lg:px-8 lg:py-24">
+        <h2 className="text-center text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance text-slate-900 dark:text-slate-100 sm:text-4xl">
+          Tools that help you{" "}
+          <span className="nova-gradient-text">get paid and stay organised</span>
+        </h2>
+        <p className="mx-auto mt-4 max-w-2xl text-center leading-relaxed text-slate-600 dark:text-slate-300">
+          From invoices to payouts, Nova Bank gives you simple tools for
+          everyday money, all inside one dashboard.
+        </p>
+
+        {/* Total users stat panel */}
+        <div
+          ref={statRef}
+          className="relative mt-10 overflow-hidden rounded-[1.75rem] bg-[#13294b] p-6 shadow-xl shadow-violet-900/20 sm:mt-12 sm:rounded-[2rem] sm:p-8 lg:p-10"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,rgba(19,41,75,0)_0%,rgba(109,40,217,0.45)_55%,rgba(13,148,136,0.5)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 right-[12%] h-56 w-56 rounded-full bg-amber-300/20 blur-3xl"
+          />
+          <div className="relative flex flex-col items-center gap-5 text-center sm:flex-row sm:gap-8 sm:text-left">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-400/90 text-[#13294b] shadow-lg">
+              <Users className="h-7 w-7" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-5xl font-extrabold tracking-tight text-white sm:text-6xl">
+                {userCount}k<span className="text-amber-300">+</span>
+              </p>
+              <p className="mt-1 text-sm font-bold tracking-wide text-white/85 uppercase">
+                Total Users
+              </p>
+            </div>
+            <p className="max-w-md leading-relaxed text-white/80 sm:ml-auto">
+              Join a growing community banking in dollars with Nova Bank,
+              with a $10 welcome bonus waiting in checking when you sign up.
+            </p>
+          </div>
+        </div>
+
+        {/* Numbered tool cards */}
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+          {TOOLS.map(({ number, icon: Icon, title, text, chip }) => (
+            <Link
+              key={number}
+              to="/signup"
+              className="group relative min-w-0 overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm transition hover:-translate-y-1 hover:border-violet-300 dark:hover:border-violet-700 hover:shadow-xl hover:shadow-violet-600/10 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-violet-600 sm:p-7"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute top-4 right-5 text-4xl font-extrabold tracking-tight text-slate-100 transition group-hover:text-violet-100 dark:text-slate-800 dark:group-hover:text-violet-900"
+              >
+                {number}
+              </span>
+              <span
+                className={`relative inline-flex h-12 w-12 items-center justify-center rounded-2xl ${chip}`}
+              >
+                <Icon className="h-6 w-6" />
+              </span>
+              <h3 className="relative mt-5 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-slate-100">
+                {title}
+                <ArrowRight className="h-4 w-4 shrink-0 text-violet-600 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 dark:text-violet-300" />
+              </h3>
+              <p className="relative mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {text}
+              </p>
+            </Link>
+          ))}
         </div>
       </section>
 
