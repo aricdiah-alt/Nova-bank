@@ -99,15 +99,17 @@ export default function Landing() {
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,12,44,0.35)_0%,transparent_32%,transparent_72%,rgba(8,12,44,0.45)_100%)]" />
           <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white/85 to-transparent dark:from-slate-950/90" />
           {/* Soft pulsing glows */}
-          <div className="nova-hero-glow absolute -top-24 right-[18%] h-72 w-72 rounded-full bg-teal-400/25 blur-3xl" />
+          <div className="nova-hero-glow absolute -top-24 right-[18%] h-72 w-72 rounded-full bg-teal-400/35 blur-3xl" />
           <div
-            className="nova-hero-glow absolute -bottom-28 left-[30%] h-80 w-80 rounded-full bg-amber-300/15 blur-3xl"
+            className="nova-hero-glow absolute -bottom-28 left-[30%] h-80 w-80 rounded-full bg-amber-300/25 blur-3xl"
             style={{ animationDelay: "2.2s" }}
           />
+          {/* Periodic diagonal light shine sweep */}
+          <div className="nova-hero-shine absolute inset-y-[-10%] left-0 w-1/3" />
           {/* Rising chart that draws itself above the phone area */}
           <svg
             viewBox="0 0 420 220"
-            className="absolute top-[6%] right-[3%] hidden w-[min(430px,46vw)] opacity-95 drop-shadow-[0_0_14px_rgba(45,212,191,0.55)] sm:block lg:top-[9%] lg:right-[5%]"
+            className="absolute top-[7%] right-[-6%] block w-[min(240px,58vw)] opacity-75 drop-shadow-[0_0_14px_rgba(45,212,191,0.55)] sm:top-[6%] sm:right-[3%] sm:w-[min(430px,46vw)] sm:opacity-95 lg:top-[9%] lg:right-[5%]"
             fill="none"
           >
             <defs>
@@ -134,16 +136,18 @@ export default function Landing() {
             />
             <circle className="nova-hero-chart-dot" r="6" fill="#fbbf24">
               <animateMotion
-                dur="7s"
+                dur="5.5s"
                 repeatCount="indefinite"
                 path="M10 192 C70 178 96 150 140 156 C184 162 228 112 274 96 C320 80 368 44 410 24"
               />
             </circle>
           </svg>
-          {/* Floating glass UI chips */}
-          <div className="nova-hero-chip absolute top-[15%] right-[4%] hidden items-center gap-2 rounded-2xl border border-white/25 bg-white/12 px-3.5 py-2.5 text-sm font-bold text-white shadow-xl backdrop-blur-md md:flex lg:right-[7%]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-500/85">
-              <TrendingUp className="h-4.5 w-4.5" />
+          {/* Floating glass UI chips: two are visible on mobile too,
+              tucked into the top-right and bottom-right corners so they
+              never cover the headline, CTAs or the couple's faces. */}
+          <div className="nova-hero-chip absolute top-4 right-4 flex items-center gap-1.5 rounded-2xl border border-white/25 bg-white/12 px-2.5 py-2 text-xs font-bold text-white shadow-xl backdrop-blur-md sm:top-[15%] sm:right-[4%] sm:gap-2 sm:px-3.5 sm:py-2.5 sm:text-sm lg:right-[7%]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-teal-500/85 sm:h-8 sm:w-8 sm:rounded-xl">
+              <TrendingUp className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
             </span>
             Savings +4.10%
           </div>
@@ -157,11 +161,11 @@ export default function Landing() {
             Transfer sent
           </div>
           <div
-            className="nova-hero-chip absolute top-[42%] right-[2%] hidden items-center gap-2 rounded-2xl border border-white/25 bg-white/12 px-3.5 py-2.5 text-sm font-bold text-white shadow-xl backdrop-blur-md lg:flex"
+            className="nova-hero-chip absolute right-4 bottom-3 flex items-center gap-1.5 rounded-2xl border border-white/25 bg-white/12 px-2.5 py-2 text-xs font-bold text-white shadow-xl backdrop-blur-md sm:gap-2 sm:px-3.5 sm:py-2.5 sm:text-sm lg:top-[42%] lg:right-[2%] lg:bottom-auto"
             style={{ animationDelay: "2.6s" }}
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/85">
-              <CreditCard className="h-4.5 w-4.5" />
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/85 sm:h-8 sm:w-8 sm:rounded-xl">
+              <CreditCard className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
             </span>
             Card active
           </div>
