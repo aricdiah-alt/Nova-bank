@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   Calculator,
+  CircleHelp,
   CreditCard,
   History,
   Landmark,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import LoanPlansAdmin from "../components/LoanPlansAdmin";
 import SavingsPlansAdmin from "../components/SavingsPlansAdmin";
+import FaqsAdmin from "../components/FaqsAdmin";
 import Logo from "../components/Logo";
 import {
   ErrorBanner,
@@ -61,6 +63,7 @@ type AdminTab =
   | "loans"
   | "loan-plans"
   | "savings-plans"
+  | "faqs"
   | "cards"
   | "transactions";
 
@@ -90,6 +93,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "loans", label: "Loans", icon: Landmark },
   { id: "loan-plans", label: "Loan plans", icon: Calculator },
   { id: "savings-plans", label: "Savings plans", icon: PiggyBank },
+  { id: "faqs", label: "FAQs", icon: CircleHelp },
   { id: "cards", label: "Cards", icon: CreditCard },
   { id: "transactions", label: "Transactions", icon: History },
 ];
@@ -1756,6 +1760,8 @@ export default function Admin() {
                 <LoanPlansAdmin />
               ) : tab === "savings-plans" ? (
                 <SavingsPlansAdmin />
+              ) : tab === "faqs" ? (
+                <FaqsAdmin />
               ) : loading && !data ? (
                 <SkeletonRows rows={4} />
               ) : !data ? (

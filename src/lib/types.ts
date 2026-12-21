@@ -254,3 +254,18 @@ export interface IdVerification {
   created_at: string;
   updated_at: string;
 }
+
+/**
+ * Admin-managed FAQ shown in the public FAQ Questions section.
+ * Only active FAQs are returned to visitors (enforced by RLS).
+ */
+export interface Faq {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
