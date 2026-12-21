@@ -12,12 +12,13 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
+import UserAvatar from "../components/UserAvatar";
 import { supabase } from "../lib/supabase";
 import { formatUsd } from "../lib/format";
 import type { Account, Transaction } from "../lib/types";
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, avatarUrl, avatarColour } = useAuth();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [unread, setUnread] = useState(0);
@@ -55,20 +56,35 @@ export default function Dashboard() {
   }, [user]);
 
   const total = accounts.reduce((sum, a) => sum + Number(a.balance), 0);
-  const firstName =
-    (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0] ??
-    "there";
+  const fullName = user?.user_metadata?.full_name as string | undefined;
+  const firstName = fullName?.split(" ")[0] ?? "there";
 
   return (
     <div>
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
-            Hi, {firstName} 👋
-          </h1>
-          <p className="mt-1 text-slate-600 dark:text-slate-300">
-            Your USD accounts at a glance.
-          </p>
+        <div className="flex min-w-0 items-center gap-4">
+          <Link
+            to="/app/settings/profile"
+            aria-label="Profile settings"
+            className="shrink-0 rounded-full transition hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+          >
+            <UserAvatar
+              url={avatarUrl}
+              name={fullName}
+              email={user?.email}
+              colourId={avatarColour}
+              className="h-14 w-14 ring-2 ring-violet-100 dark:ring-slate-800 sm:h-16 sm:w-16"
+              textClassName="text-lg sm:text-xl"
+            />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+              Hi, {firstName} 👋
+            </h1>
+            <p className="mt-1 text-slate-600 dark:text-slate-300">
+              Your USD accounts at a glance.
+            </p>
+          </div>
         </div>
         <Link
           to="/app/notifications"

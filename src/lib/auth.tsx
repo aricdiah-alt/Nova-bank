@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, requireSupabase, supabase } from "./supabase";
+import { DEFAULT_AVATAR_COLOUR, isAvatarColourId } from "./avatar";
 
 interface AuthContextValue {
   user: User | null;
@@ -14,6 +15,12 @@ interface AuthContextValue {
   loading: boolean;
   configured: boolean;
   isAdmin: boolean;
+  /** Uploaded profile picture URL from the profile row, when set. */
+  avatarUrl: string | null;
+  /** Saved initials placeholder colour id. */
+  avatarColour: string;
+  /** Update shared avatar state after upload, removal or colour change. */
+  setAvatarState: (url: string | null, colourId?: string) => void;
   signUp: (
     email: string,
     password: string,
@@ -31,6 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarColour, setAvatarColour] = useState(DEFAULT_AVATAR_COLOUR);
 
   useEffect(() => {
     if (!supabase) {
@@ -62,6 +71,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .rpc("has_role", { _user_id: user.id, _role: "admin" })
       .then(({ data }) => setIsAdmin(Boolean(data)));
   }, [user]);
+
+  // Profile picture + placeholder colour, shared by the header, drawer and
+  // dashboard so an upload in Profile settings shows everywhere at once.
+  useEffect(() => {
+    if (!supabase || !user) {
+      setAvatarUrl(null);
+      setAvatarColour(DEFAULT_AVATAR_COLOUR);
+      return;
+    }
+    let cancelled = false;
+    const metadataUrl =
+      typeof user.user_metadata?.avatar_url === "string"
+        ? user.user_metadata.avatar_url
+        : null;
+    (async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("avatar_url, preferences")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (!error && data) {
+        const row = data as {
+          avatar_url: string | null;
+          preferences: Record<string, unknown> | null;
+        };
+        setAvatarUrl(row.avatar_url ?? metadataUrl);
+        if (isAvatarColourId(row.preferences?.avatar_color)) {
+          setAvatarColour(row.preferences.avatar_color);
+        }
+        return;
+      }
+      // Phase 11 SQL may not have run yet, so avatar_url may not exist.
+      // Fall back to preferences only and keep the initials placeholder.
+      const fallback = await supabase
+        .from("profiles")
+        .select("preferences")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      setAvatarUrl(metadataUrl);
+      const prefs = (
+        fallback.data as { preferences: Record<string, unknown> | null } | null
+      )?.preferences;
+      if (isAvatarColourId(prefs?.avatar_color)) {
+        setAvatarColour(prefs.avatar_color);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  function setAvatarState(url: string | null, colourId?: string) {
+    setAvatarUrl(url);
+    if (colourId && isAvatarColourId(colourId)) setAvatarColour(colourId);
+  }
 
   async function signUp(
     email: string,
@@ -109,6 +175,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         configured: isSupabaseConfigured,
         isAdmin,
+        avatarUrl,
+        avatarColour,
+        setAvatarState,
         signUp,
         signIn,
         signOut,

@@ -86,7 +86,7 @@ const SETTINGS_LINKS: SettingsLink[] = [
   {
     to: "/app/settings/profile",
     title: "Profile settings",
-    description: "Your name, phone number and avatar colour.",
+    description: "Your profile picture, name, phone number and avatar colour.",
     icon: UserRound,
     iconClass: "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300",
   },

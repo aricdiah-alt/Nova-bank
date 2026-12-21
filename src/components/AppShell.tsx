@@ -46,6 +46,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Logo from "./Logo";
+import UserAvatar from "./UserAvatar";
 import { useAuth } from "../lib/auth";
 
 interface NavItem {
@@ -146,7 +147,7 @@ const BOTTOM_NAV: NavItem[] = [
 ];
 
 export default function AppShell() {
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, signOut, avatarUrl, avatarColour } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
@@ -198,17 +199,6 @@ export default function AppShell() {
   const displayName =
     (user?.user_metadata?.full_name as string | undefined) ?? user?.email;
 
-  // Profile picture placeholder: metadata image if one exists, else initials.
-  const avatarUrl =
-    typeof user?.user_metadata?.avatar_url === "string"
-      ? user.user_metadata.avatar_url
-      : undefined;
-  const initials = (displayName ?? "N")
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-violet-300 ${
@@ -252,19 +242,18 @@ export default function AppShell() {
               {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
             <Link
-              to="/app/settings"
+              to="/app/settings/profile"
               aria-label="Profile settings"
-              className="nova-gradient flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-extrabold text-white shadow-lg shadow-violet-600/25 transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-violet-300"
+              className="shrink-0 rounded-full transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-violet-300"
             >
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span aria-hidden="true">{initials || "N"}</span>
-              )}
+              <UserAvatar
+                url={avatarUrl}
+                name={displayName}
+                email={user?.email}
+                colourId={avatarColour}
+                className="h-11 w-11 ring-2 ring-violet-100 dark:ring-slate-800"
+                textClassName="text-sm"
+              />
             </Link>
           </div>
         </div>
@@ -382,10 +371,24 @@ export default function AppShell() {
 
         <div className="border-t border-slate-100 dark:border-slate-800 p-4">
           <div className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
-            <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
-              {displayName}
-            </p>
-            <p className="truncate text-xs text-slate-500 dark:text-slate-400">{user?.email}</p>
+            <div className="flex items-center gap-3">
+              <UserAvatar
+                url={avatarUrl}
+                name={displayName}
+                email={user?.email}
+                colourId={avatarColour}
+                className="h-11 w-11"
+                textClassName="text-sm"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  {displayName}
+                </p>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                  {user?.email}
+                </p>
+              </div>
+            </div>
             <button
               type="button"
               onClick={handleSignOut}

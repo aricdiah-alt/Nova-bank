@@ -27,6 +27,7 @@ import SavingsPlansAdmin from "../components/SavingsPlansAdmin";
 import FaqsAdmin from "../components/FaqsAdmin";
 import NewsletterAdmin from "../components/NewsletterAdmin";
 import Logo from "../components/Logo";
+import UserAvatar from "../components/UserAvatar";
 import {
   ErrorBanner,
   SkeletonRows,
@@ -47,6 +48,11 @@ import {
 } from "../lib/banking";
 import { formatUsd } from "../lib/format";
 import { requireSupabase } from "../lib/supabase";
+function profileAvatarColour(profile: Profile): string | null {
+  const colour = profile.preferences?.avatar_color;
+  return typeof colour === "string" ? colour : null;
+}
+
 import type {
   Account,
   BankCard,
@@ -769,13 +775,23 @@ export default function Admin() {
                     key={profile.id}
                     className="flex items-center justify-between gap-3 py-3"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
-                        {profile.full_name?.trim() || profile.email}
-                      </p>
-                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                        {profile.email}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserAvatar
+                        url={profile.avatar_url}
+                        name={profile.full_name}
+                        email={profile.email}
+                        colourId={profileAvatarColour(profile)}
+                        className="h-10 w-10"
+                        textClassName="text-xs"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                          {profile.full_name?.trim() || profile.email}
+                        </p>
+                        <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                          {profile.email}
+                        </p>
+                      </div>
                     </div>
                     <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {formatTxDate(profile.created_at)}
@@ -859,12 +875,22 @@ export default function Admin() {
                     className={`min-h-11 w-full rounded-3xl border bg-white dark:bg-slate-900 p-5 text-left shadow-sm transition hover:border-violet-300 dark:hover:border-violet-700 ${selected ? "border-violet-500 ring-2 ring-violet-200 dark:ring-violet-800" : "border-slate-200 dark:border-slate-800"}`}
                   >
                     <span className="flex items-start justify-between gap-3">
-                      <span className="min-w-0">
-                        <span className="block truncate font-extrabold text-slate-900 dark:text-slate-100">
-                          {profile.full_name?.trim() || profile.email}
-                        </span>
-                        <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
-                          {profile.email}
+                      <span className="flex min-w-0 items-center gap-3">
+                        <UserAvatar
+                          url={profile.avatar_url}
+                          name={profile.full_name}
+                          email={profile.email}
+                          colourId={profileAvatarColour(profile)}
+                          className="h-11 w-11"
+                          textClassName="text-sm"
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate font-extrabold text-slate-900 dark:text-slate-100">
+                            {profile.full_name?.trim() || profile.email}
+                          </span>
+                          <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
+                            {profile.email}
+                          </span>
                         </span>
                       </span>
                       <span className="shrink-0 text-right">
@@ -896,14 +922,24 @@ export default function Admin() {
         {selectedUser && (
           <section className="rounded-3xl border border-violet-200 dark:border-violet-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="truncate text-xl font-extrabold text-slate-900 dark:text-slate-100">
-                  {selectedUser.full_name?.trim() || selectedUser.email}
-                </h2>
-                <p className="truncate text-sm text-slate-500 dark:text-slate-400">
-                  {selectedUser.email}, joined{" "}
-                  {formatTxDate(selectedUser.created_at)}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <UserAvatar
+                  url={selectedUser.avatar_url}
+                  name={selectedUser.full_name}
+                  email={selectedUser.email}
+                  colourId={profileAvatarColour(selectedUser)}
+                  className="h-12 w-12"
+                  textClassName="text-base"
+                />
+                <div className="min-w-0">
+                  <h2 className="truncate text-xl font-extrabold text-slate-900 dark:text-slate-100">
+                    {selectedUser.full_name?.trim() || selectedUser.email}
+                  </h2>
+                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">
+                    {selectedUser.email}, joined{" "}
+                    {formatTxDate(selectedUser.created_at)}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
