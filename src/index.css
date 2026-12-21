@@ -209,3 +209,54 @@ svg {
     display: none;
   }
 }
+
+/* Payment gateway logo carousel: the track holds the provider list
+   twice and slides right to left by exactly half its width, so the
+   loop is seamless. Transform only, pauses on hover, and becomes a
+   plain horizontally scrollable row under reduced motion. */
+@keyframes nova-gateway-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.nova-gateway-track {
+  animation: nova-gateway-scroll 36s linear infinite;
+  will-change: transform;
+}
+
+.nova-gateway:hover .nova-gateway-track,
+.nova-gateway:focus-within .nova-gateway-track {
+  animation-play-state: paused;
+}
+
+.nova-gateway-viewport {
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    black 6%,
+    black 94%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    black 6%,
+    black 94%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-gateway-track {
+    animation: none;
+  }
+  .nova-gateway-viewport {
+    overflow-x: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}

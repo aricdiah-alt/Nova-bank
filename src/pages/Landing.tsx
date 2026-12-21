@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeftRight,
@@ -79,6 +80,79 @@ const TOOLS = [
   { number: "05", title: "Reminders", badge: "bg-orange-500" },
   { number: "06", title: "Payouts", badge: "bg-orange-500" },
 ];
+
+/* Payment gateways shown in the logo carousel. Providers with a logo
+   on the Simple Icons CDN (each URL verified) use that image; the
+   rest render a styled text wordmark in brand colours so no card is
+   ever broken or empty. */
+const GATEWAYS: {
+  name: string;
+  logo?: string;
+  wordmark?: { text: string; className: string };
+}[] = [
+  { name: "Stripe", logo: "https://cdn.simpleicons.org/stripe" },
+  {
+    name: "Mollie",
+    wordmark: { text: "mollie", className: "text-2xl font-extrabold lowercase tracking-tight text-neutral-900" },
+  },
+  {
+    name: "Perfect Money",
+    wordmark: { text: "Perfect Money", className: "text-lg font-extrabold tracking-tight text-red-600" },
+  },
+  { name: "Coinbase", logo: "https://cdn.simpleicons.org/coinbase" },
+  { name: "PayPal", logo: "https://cdn.simpleicons.org/paypal" },
+  {
+    name: "Flutterwave",
+    wordmark: { text: "Flutterwave", className: "text-lg font-extrabold tracking-tight text-orange-500" },
+  },
+  {
+    name: "Paystack",
+    wordmark: { text: "paystack", className: "text-xl font-extrabold lowercase tracking-tight text-sky-500" },
+  },
+  { name: "USDT", logo: "https://cdn.simpleicons.org/tether" },
+  {
+    name: "Bybit Pay",
+    wordmark: { text: "Bybit Pay", className: "text-xl font-extrabold tracking-tight text-neutral-900" },
+  },
+  { name: "Binance", logo: "https://cdn.simpleicons.org/binance" },
+  { name: "Visa", logo: "https://cdn.simpleicons.org/visa" },
+  { name: "Mastercard", logo: "https://cdn.simpleicons.org/mastercard" },
+  { name: "Apple Pay", logo: "https://cdn.simpleicons.org/applepay" },
+  { name: "Google Pay", logo: "https://cdn.simpleicons.org/googlepay" },
+  { name: "Wise", logo: "https://cdn.simpleicons.org/wise" },
+  { name: "Revolut", logo: "https://cdn.simpleicons.org/revolut" },
+];
+
+function GatewayCard({
+  name,
+  logo,
+  wordmark,
+}: (typeof GATEWAYS)[number]) {
+  const [logoFailed, setLogoFailed] = useState(false);
+  return (
+    <div className="mr-4 flex h-24 w-[min(40vw,10rem)] shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 shadow-sm sm:mr-5 sm:h-28 sm:w-48 sm:px-5 dark:border-slate-700 dark:bg-white">
+      {logo && !logoFailed ? (
+        <img
+          src={logo}
+          alt={`${name} logo`}
+          title={name}
+          loading="lazy"
+          onError={() => setLogoFailed(true)}
+          className="max-h-10 w-auto max-w-[85%] object-contain sm:max-h-12"
+        />
+      ) : (
+        <span
+          className={
+            wordmark?.className ??
+            "text-lg font-extrabold tracking-tight text-slate-800"
+          }
+        >
+          {wordmark?.text ?? name}
+        </span>
+      )}
+    </div>
+  );
+}
 
 /* Shared CTA styles so every create-account button looks and behaves the same. */
 /* On the gradient hero, a solid white button gives the strongest contrast. */
@@ -421,6 +495,28 @@ export default function Landing() {
                   </Link>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Payment gateways logo carousel */}
+      <section className="bg-white py-12 sm:py-16 lg:py-20 dark:bg-slate-950">
+        <h2 className="px-4 text-center text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance text-slate-900 sm:text-4xl dark:text-slate-100">
+          Our Payment Gateways
+        </h2>
+        <div className="nova-gateway mx-auto mt-8 w-full max-w-6xl sm:mt-10">
+          <div className="nova-gateway-viewport overflow-hidden py-2">
+            <div className="nova-gateway-track flex w-max">
+              {GATEWAYS.map((gateway) => (
+                <GatewayCard key={gateway.name} {...gateway} />
+              ))}
+              {/* Second copy makes the right-to-left loop seamless. */}
+              <div aria-hidden="true" className="flex">
+                {GATEWAYS.map((gateway) => (
+                  <GatewayCard key={`copy-${gateway.name}`} {...gateway} />
+                ))}
+              </div>
             </div>
           </div>
         </div>
