@@ -269,3 +269,14 @@ export interface Faq {
   created_at: string;
   updated_at: string;
 }
+
+/**
+ * Newsletter subscriber collected from the website footer. The public
+ * can only insert; only admins can read the list (enforced by RLS).
+ */
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  is_active: boolean;
+  created_at: string;
+}

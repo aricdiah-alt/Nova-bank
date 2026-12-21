@@ -36,6 +36,7 @@ import Statement from "./pages/Statement";
 import Support from "./pages/Support";
 import Transfer from "./pages/Transfer";
 import Withdraw from "./pages/Withdraw";
+import InfoPage from "./pages/InfoPage";
 
 export default function App() {
   return (
@@ -46,6 +47,10 @@ export default function App() {
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/signup" element={<AuthPage mode="signup" />} />
       <Route path="/pay/:slug" element={<PublicPay />} />
+      <Route path="/blog" element={<InfoPage kind="blog" />} />
+      <Route path="/privacy" element={<InfoPage kind="privacy" />} />
+      <Route path="/terms" element={<InfoPage kind="terms" />} />
+      <Route path="/about" element={<InfoPage kind="about" />} />
 
       <Route element={<ProtectedRoute />}>
         <Route path="/app" element={<AppShell />}>

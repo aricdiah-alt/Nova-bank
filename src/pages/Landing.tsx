@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeftRight,
@@ -14,6 +14,7 @@ import {
 import LoanCalculator from "../components/LoanCalculator";
 import OurPlans from "../components/OurPlans";
 import FaqSection from "../components/FaqSection";
+import SiteFooter from "../components/SiteFooter";
 import Logo from "../components/Logo";
 import { HERO_BG_DATA_URI } from "../assets/hero-bg";
 
@@ -165,6 +166,17 @@ const primaryCtaOnLight =
   "nova-gradient inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-8 py-4 text-base font-bold text-white shadow-xl shadow-violet-600/30 transition hover:opacity-95 hover:shadow-2xl hover:shadow-violet-600/40 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-violet-600 active:scale-[0.99] sm:w-auto";
 
 export default function Landing() {
+  // Footer FAQ link points to /#faq; scroll to the section once mounted
+  // (the preloader overlays the first paint, so allow a short delay).
+  useEffect(() => {
+    if (window.location.hash !== "#faq") return;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById("faq")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <div className="min-h-screen overflow-x-clip bg-white dark:bg-slate-950">
@@ -534,16 +546,7 @@ export default function Landing() {
       {/* FAQ Questions: admin-managed questions from the database */}
       <FaqSection />
 
-      <footer className="bg-[#13294b]">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-5 lg:px-8">
-          <Logo />
-          <p className="text-sm font-semibold text-white">© Nova Bank 2026</p>
-          <p className="max-w-xl text-xs leading-relaxed text-slate-300/80">
-            Nova Bank is a digital banking demonstration platform. Balances
-            are simulated and no real funds are held or moved.
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

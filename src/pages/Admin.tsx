@@ -11,6 +11,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Menu,
   PiggyBank,
   RefreshCw,
@@ -24,6 +25,7 @@ import {
 import LoanPlansAdmin from "../components/LoanPlansAdmin";
 import SavingsPlansAdmin from "../components/SavingsPlansAdmin";
 import FaqsAdmin from "../components/FaqsAdmin";
+import NewsletterAdmin from "../components/NewsletterAdmin";
 import Logo from "../components/Logo";
 import {
   ErrorBanner,
@@ -64,6 +66,7 @@ type AdminTab =
   | "loan-plans"
   | "savings-plans"
   | "faqs"
+  | "newsletter"
   | "cards"
   | "transactions";
 
@@ -94,6 +97,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "loan-plans", label: "Loan plans", icon: Calculator },
   { id: "savings-plans", label: "Savings plans", icon: PiggyBank },
   { id: "faqs", label: "FAQs", icon: CircleHelp },
+  { id: "newsletter", label: "Newsletter", icon: Mail },
   { id: "cards", label: "Cards", icon: CreditCard },
   { id: "transactions", label: "Transactions", icon: History },
 ];
@@ -1762,6 +1766,8 @@ export default function Admin() {
                 <SavingsPlansAdmin />
               ) : tab === "faqs" ? (
                 <FaqsAdmin />
+              ) : tab === "newsletter" ? (
+                <NewsletterAdmin />
               ) : loading && !data ? (
                 <SkeletonRows rows={4} />
               ) : !data ? (

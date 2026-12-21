@@ -55,7 +55,10 @@ export default function FaqSection() {
     : `/login?next=${encodeURIComponent("/app/support")}`;
 
   return (
-    <section className="bg-white py-12 sm:py-16 lg:py-20 dark:bg-slate-950">
+    <section
+      id="faq"
+      className="scroll-mt-20 bg-white py-12 sm:py-16 lg:py-20 dark:bg-slate-950"
+    >
       <div className="mx-auto w-full max-w-4xl px-4 sm:px-5 lg:px-8">
         <div className="text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3.5 py-1.5 text-[11px] font-extrabold tracking-widest text-orange-600 uppercase sm:text-xs dark:bg-orange-950 dark:text-orange-300">
