@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CalendarClock, CheckCircle2, Landmark, Loader2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
@@ -72,11 +73,19 @@ export default function Loans() {
   const [notice, setNotice] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [showForm, setShowForm] = useState(false);
+  // Prefill from an Our Plans Subscribe link, e.g. /app/loans?amount=100&term=12.
+  const [searchParams] = useSearchParams();
+  const prefillAmount = parseAmount(searchParams.get("amount") ?? "");
+  const prefillTerm = Number(searchParams.get("term"));
+  const [showForm, setShowForm] = useState(prefillAmount !== null);
   const [openSchedule, setOpenSchedule] = useState<string | null>(null);
 
-  const [amount, setAmount] = useState("");
-  const [term, setTerm] = useState(12);
+  const [amount, setAmount] = useState(
+    prefillAmount !== null ? String(prefillAmount) : "",
+  );
+  const [term, setTerm] = useState(
+    TERM_OPTIONS.includes(prefillTerm) ? prefillTerm : 12,
+  );
   const [purpose, setPurpose] = useState("");
   const [accountId, setAccountId] = useState("");
 

@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import LoanCalculator from "../components/LoanCalculator";
+import OurPlans from "../components/OurPlans";
 import Logo from "../components/Logo";
 import { HERO_BG_DATA_URI } from "../assets/hero-bg";
 
@@ -525,6 +526,9 @@ export default function Landing() {
 
       {/* Bank loan calculator: rates come from admin-managed loan plans */}
       <LoanCalculator />
+
+      {/* Our Plans: DPS, FDR and Loan products from the admin dashboard */}
+      <OurPlans />
 
       <footer className="bg-[#13294b]">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-5 lg:px-8">

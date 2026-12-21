@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowDownToLine,
   CalendarClock,
@@ -141,9 +142,19 @@ export default function Fdr() {
   const [notice, setNotice] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [showForm, setShowForm] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [termMonths, setTermMonths] = useState(12);
+  // Prefill from an Our Plans Subscribe link, e.g. /app/fdr?amount=500&term=3.
+  const [searchParams] = useSearchParams();
+  const prefillAmount = parseAmount(searchParams.get("amount") ?? "");
+  const prefillTerm = Number(searchParams.get("term"));
+  const [showForm, setShowForm] = useState(prefillAmount !== null);
+  const [amount, setAmount] = useState(
+    prefillAmount !== null ? String(prefillAmount) : "",
+  );
+  const [termMonths, setTermMonths] = useState(
+    TERM_OPTIONS.some((option) => option.months === prefillTerm)
+      ? prefillTerm
+      : 12,
+  );
   const [accountId, setAccountId] = useState("");
   const [createConfirm, setCreateConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);

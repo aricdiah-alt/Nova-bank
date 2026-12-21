@@ -215,6 +215,34 @@ export interface LoanPlan {
   updated_at: string;
 }
 
+export type SavingsPlanCategory = "dps" | "fdr";
+
+/**
+ * Admin-managed DPS or FDR product shown in the public Our Plans section.
+ * This is the catalogue; a customer's own subscriptions live in dps_plans
+ * and fdr_deposits. interest_rate is a percentage: 6 means 6%. For DPS,
+ * amount is the per-installment amount; for FDR it is the deposit amount.
+ */
+export interface SavingsPlan {
+  id: string;
+  category: SavingsPlanCategory;
+  name: string;
+  description: string | null;
+  amount: number;
+  currency: string;
+  interest_rate: number;
+  duration_days: number;
+  installments: number | null;
+  installment_frequency: string | null;
+  installment_slice: number | null;
+  min_amount: number | null;
+  max_amount: number | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface IdVerification {
   id: string;
   user_id: string;

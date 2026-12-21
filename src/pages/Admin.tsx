@@ -11,6 +11,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  PiggyBank,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -20,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import LoanPlansAdmin from "../components/LoanPlansAdmin";
+import SavingsPlansAdmin from "../components/SavingsPlansAdmin";
 import Logo from "../components/Logo";
 import {
   ErrorBanner,
@@ -58,6 +60,7 @@ type AdminTab =
   | "accounts"
   | "loans"
   | "loan-plans"
+  | "savings-plans"
   | "cards"
   | "transactions";
 
@@ -86,6 +89,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "accounts", label: "Accounts", icon: Wallet },
   { id: "loans", label: "Loans", icon: Landmark },
   { id: "loan-plans", label: "Loan plans", icon: Calculator },
+  { id: "savings-plans", label: "Savings plans", icon: PiggyBank },
   { id: "cards", label: "Cards", icon: CreditCard },
   { id: "transactions", label: "Transactions", icon: History },
 ];
@@ -1750,6 +1754,8 @@ export default function Admin() {
             <div className="mt-6">
               {tab === "loan-plans" ? (
                 <LoanPlansAdmin />
+              ) : tab === "savings-plans" ? (
+                <SavingsPlansAdmin />
               ) : loading && !data ? (
                 <SkeletonRows rows={4} />
               ) : !data ? (

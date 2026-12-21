@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   CalendarClock,
   CheckCircle2,
@@ -138,9 +139,17 @@ export default function Dps() {
   const [notice, setNotice] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [showForm, setShowForm] = useState(false);
-  const [amount, setAmount] = useState("");
-  const [tenure, setTenure] = useState(12);
+  // Prefill from an Our Plans Subscribe link, e.g. /app/dps?amount=50&months=12.
+  const [searchParams] = useSearchParams();
+  const prefillAmount = parseAmount(searchParams.get("amount") ?? "");
+  const prefillMonths = Number(searchParams.get("months"));
+  const [showForm, setShowForm] = useState(prefillAmount !== null);
+  const [amount, setAmount] = useState(
+    prefillAmount !== null ? String(prefillAmount) : "",
+  );
+  const [tenure, setTenure] = useState(
+    TENURE_OPTIONS.includes(prefillMonths) ? prefillMonths : 12,
+  );
   const [accountId, setAccountId] = useState("");
   const [createConfirm, setCreateConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
