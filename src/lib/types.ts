@@ -192,6 +192,29 @@ export interface SupportTicket {
   updated_at: string;
 }
 
+export type LoanCalculationMethod = "flat" | "amortized";
+
+/**
+ * Admin-managed loan plan shown in the public loan calculator.
+ * interest_rate is a percentage: 10 means 10%. It is read from the
+ * database on every page load, never hardcoded in the frontend.
+ */
+export interface LoanPlan {
+  id: string;
+  name: string;
+  description: string | null;
+  interest_rate: number;
+  calculation_method: LoanCalculationMethod;
+  duration_months: number;
+  min_amount: number;
+  max_amount: number;
+  currency: string;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface IdVerification {
   id: string;
   user_id: string;

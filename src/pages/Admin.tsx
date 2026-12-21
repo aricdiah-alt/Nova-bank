@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
+  Calculator,
   CreditCard,
   History,
   Landmark,
@@ -18,6 +19,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import LoanPlansAdmin from "../components/LoanPlansAdmin";
 import Logo from "../components/Logo";
 import {
   ErrorBanner,
@@ -55,6 +57,7 @@ type AdminTab =
   | "users"
   | "accounts"
   | "loans"
+  | "loan-plans"
   | "cards"
   | "transactions";
 
@@ -82,6 +85,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "users", label: "Users", icon: Users },
   { id: "accounts", label: "Accounts", icon: Wallet },
   { id: "loans", label: "Loans", icon: Landmark },
+  { id: "loan-plans", label: "Loan plans", icon: Calculator },
   { id: "cards", label: "Cards", icon: CreditCard },
   { id: "transactions", label: "Transactions", icon: History },
 ];
@@ -1744,7 +1748,9 @@ export default function Admin() {
             )}
 
             <div className="mt-6">
-              {loading && !data ? (
+              {tab === "loan-plans" ? (
+                <LoanPlansAdmin />
+              ) : loading && !data ? (
                 <SkeletonRows rows={4} />
               ) : !data ? (
                 <EmptyState
