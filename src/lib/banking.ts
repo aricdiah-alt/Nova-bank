@@ -1,5 +1,5 @@
 import { requireSupabase } from "./supabase";
-import type { Account, TransactionType, WalletCurrency } from "./types";
+import type { Account, TransactionType } from "./types";
 
 /**
  * Load the signed-in user's accounts. Explicitly filtered by user_id:
@@ -34,20 +34,23 @@ export function parseAmount(raw: string): number | null {
 }
 
 /**
- * Parse a wallet amount. Fiat wallets allow two decimal places, the BTC
- * crypto wallet allows up to eight. Returns null when invalid.
+ * Parse a wallet amount using the wallet type's decimal places, for
+ * example two for Euro and eight for Crypto. Returns null when invalid.
  */
 export function parseWalletAmount(
   raw: string,
-  currency: WalletCurrency,
+  decimals: number,
 ): number | null {
-  const cleaned = raw.replace(/[$€£₿,\s]/g, "");
+  const places = Math.min(8, Math.max(0, Math.trunc(decimals)));
+  const cleaned = raw.replace(/[^\d.]/g, "");
   const pattern =
-    currency === "BTC" ? /^\d+(\.\d{1,8})?$/ : /^\d+(\.\d{1,2})?$/;
+    places === 0
+      ? /^\d+$/
+      : new RegExp(`^\\d+(\\.\\d{1,${places}})?$`);
   if (!pattern.test(cleaned)) return null;
   const value = Number(cleaned);
   if (!Number.isFinite(value) || value <= 0) return null;
-  const factor = currency === "BTC" ? 100000000 : 100;
+  const factor = 10 ** places;
   return Math.round(value * factor) / factor;
 }
 
@@ -93,14 +96,23 @@ export function friendlyError(err: unknown): string {
   if (lower.includes("no more than")) {
     return message;
   }
+  if (lower.includes("wallet is not available")) {
+    return "This wallet is not available right now. It may have been switched off by Nova Bank admin.";
+  }
+  if (lower.includes("only an admin")) {
+    return "Only an admin can do that.";
+  }
   if (
     lower.includes("ensure_wallets") ||
     lower.includes("add_wallet_funds") ||
     lower.includes("send_wallet_funds") ||
+    lower.includes("admin_adjust_wallet") ||
+    lower.includes("admin_delete_wallet") ||
+    lower.includes("wallet_types") ||
     lower.includes("wallets") ||
     lower.includes("wallet_transactions")
   ) {
-    return "Euro, Pounds and Crypto wallets are being set up. Please try again soon.";
+    return "Wallets are being set up. Please try again soon.";
   }
   if (lower.includes("permission denied")) {
     return "Permission denied. Make sure db/schema.sql has been run in your Supabase project.";

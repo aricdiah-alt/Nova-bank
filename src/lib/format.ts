@@ -1,5 +1,3 @@
-import type { WalletCurrency } from "./types";
-
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -9,40 +7,22 @@ export function formatUsd(amount: number): string {
   return usd.format(amount);
 }
 
-export const CURRENCY_SYMBOLS: Record<WalletCurrency, string> = {
-  USD: "$",
-  EUR: "€",
-  GBP: "£",
-  BTC: "₿",
-};
-
-const fiatFormatters: Record<string, Intl.NumberFormat> = {
-  USD: usd,
-  EUR: new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "EUR",
-  }),
-  GBP: new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "GBP",
-  }),
-};
-
 /**
- * Format a wallet balance or amount. Fiat currencies show two decimal
- * places with their symbol. BTC shows up to eight decimal places with
- * trailing zeros trimmed, for example ₿0.01.
+ * Format a wallet balance or amount from the wallet type the admin
+ * configured: its symbol plus its decimal places. Fiat-style wallets
+ * (up to two decimals) always show every decimal place, for example
+ * €250.00. High-decimal wallets trim trailing zeros, for example
+ * ₿0.01.
  */
 export function formatWalletAmount(
-  currency: WalletCurrency,
+  symbol: string,
+  decimals: number,
   amount: number,
 ): string {
-  if (currency === "BTC") {
-    const fixed = Math.abs(amount).toFixed(8);
-    const trimmed = fixed.includes(".")
-      ? fixed.replace(/0+$/, "").replace(/\.$/, "")
-      : fixed;
-    return `${amount < 0 ? "-" : ""}₿${trimmed}`;
-  }
-  return fiatFormatters[currency].format(amount);
+  const places = Math.min(8, Math.max(0, Math.trunc(decimals)));
+  const formatted = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: places <= 2 ? places : 0,
+    maximumFractionDigits: places,
+  }).format(Math.abs(amount));
+  return `${amount < 0 ? "-" : ""}${symbol}${formatted}`;
 }

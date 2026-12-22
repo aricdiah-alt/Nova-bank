@@ -5,15 +5,12 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   ArrowUpRight,
-  Bitcoin,
   Check,
   Copy,
   DollarSign,
-  Euro,
   Loader2,
   PiggyBank,
   Plus,
-  PoundSterling,
   Send,
   Wallet as WalletIcon,
   X,
@@ -21,7 +18,15 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
-import { CURRENCY_SYMBOLS, formatUsd, formatWalletAmount } from "../lib/format";
+import { formatUsd, formatWalletAmount } from "../lib/format";
+import {
+  FALLBACK_WALLET_TYPES,
+  walletCap,
+  walletChips,
+  walletGradientClass,
+  walletIcon,
+  walletTxFormat,
+} from "../lib/wallets";
 import {
   fetchAccounts,
   formatTxDateTime,
@@ -33,8 +38,8 @@ import type {
   Account,
   Transaction,
   Wallet,
-  WalletCurrency,
   WalletTransaction,
+  WalletType,
 } from "../lib/types";
 import {
   ErrorBanner,
@@ -52,53 +57,51 @@ type MoneyAction = "deposit" | "withdrawal";
 type WalletAction = "add" | "send";
 
 interface WalletCardConfig {
-  currency: WalletCurrency;
+  currency: string;
   name: string;
+  symbol: string;
+  decimals: number;
   icon: LucideIcon;
   gradient: string;
   chips: number[];
   cap: number;
 }
 
-const WALLET_CARDS: WalletCardConfig[] = [
-  {
-    currency: "USD",
-    name: "USD Wallet",
-    icon: DollarSign,
-    gradient: "bg-[linear-gradient(135deg,#13294b_0%,#1d3a66_55%,#8a6d1f_130%)]",
-    chips: [10, 50, 100, 500],
-    cap: 100000,
-  },
-  {
-    currency: "EUR",
-    name: "Euro Wallet",
-    icon: Euro,
-    gradient: "bg-[linear-gradient(135deg,#1e3a8a_0%,#2563eb_60%,#0ea5e9_130%)]",
-    chips: [10, 50, 100, 500],
-    cap: 100000,
-  },
-  {
-    currency: "GBP",
-    name: "Pounds Wallet",
-    icon: PoundSterling,
-    gradient: "bg-[linear-gradient(135deg,#4c1d95_0%,#7c3aed_60%,#c026d3_130%)]",
-    chips: [10, 50, 100, 500],
-    cap: 100000,
-  },
-  {
-    currency: "BTC",
-    name: "Crypto Wallet",
-    icon: Bitcoin,
-    gradient: "bg-[linear-gradient(135deg,#171717_0%,#431407_55%,#ea580c_130%)]",
-    chips: [0.001, 0.01, 0.05, 0.1],
-    cap: 5,
-  },
-];
+/**
+ * The USD wallet is always first: it is the existing checking and
+ * savings accounts. Every other card comes from the admin-managed
+ * wallet_types table, so a wallet the admin adds appears here, and a
+ * deactivated or deleted wallet disappears.
+ */
+const USD_CARD: WalletCardConfig = {
+  currency: "USD",
+  name: "USD Wallet",
+  symbol: "$",
+  decimals: 2,
+  icon: DollarSign,
+  gradient: walletGradientClass("navy"),
+  chips: [10, 50, 100, 500],
+  cap: 100000,
+};
+
+function configFromType(type: WalletType): WalletCardConfig {
+  return {
+    currency: type.code,
+    name: type.name,
+    symbol: type.symbol,
+    decimals: type.decimals,
+    icon: walletIcon(type.icon),
+    gradient: walletGradientClass(type.gradient),
+    chips: walletChips(type.decimals),
+    cap: walletCap(type),
+  };
+}
 
 const WALLET_TX_LABELS: Record<WalletTransaction["type"], string> = {
   add: "Money added",
   send: "Sent",
   receive: "Received",
+  adjustment: "Admin adjustment",
 };
 
 export default function Accounts() {
@@ -106,6 +109,8 @@ export default function Accounts() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [recent, setRecent] = useState<Record<string, Transaction[]>>({});
   const [wallets, setWallets] = useState<Partial<Record<string, Wallet>>>({});
+  const [walletTypes, setWalletTypes] =
+    useState<WalletType[]>(FALLBACK_WALLET_TYPES);
   const [walletsReady, setWalletsReady] = useState(false);
   const [walletTxs, setWalletTxs] = useState<WalletTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,7 +127,7 @@ export default function Accounts() {
   const [submitting, setSubmitting] = useState(false);
 
   const [panel, setPanel] = useState<{
-    currency: WalletCurrency;
+    currency: string;
     action: WalletAction;
   } | null>(null);
   const [panelAmount, setPanelAmount] = useState("");
@@ -158,9 +163,28 @@ export default function Accounts() {
         setError(`Could not load your accounts. ${friendlyError(err)}`);
       }
 
-      // Euro, Pounds and Crypto wallets. Until the Phase 12 SQL has run
-      // this fails quietly and the cards show a setup message instead,
-      // while the USD wallet keeps working.
+      // Admin-managed wallet types. Until the Phase 13 SQL has run the
+      // table does not exist, so the Phase 12 Euro, Pounds and Crypto
+      // cards stay as a fallback. Once the table exists it is used
+      // exclusively, even when no types are active.
+      try {
+        const { data: typeData, error: typeError } = await requireSupabase()
+          .from("wallet_types")
+          .select("*")
+          .eq("is_active", true)
+          .order("sort_order", { ascending: true })
+          .order("code", { ascending: true });
+        if (typeError) throw typeError;
+        setWalletTypes((typeData as WalletType[] | null) ?? []);
+      } catch {
+        setWalletTypes(FALLBACK_WALLET_TYPES);
+      }
+
+      // Customer wallet rows. ensure_wallets creates a row for every
+      // active type, so a wallet the admin just added appears here with
+      // a zero balance. Until the Phase 12 SQL has run this fails
+      // quietly and the cards show a setup message instead, while the
+      // USD wallet keeps working.
       try {
         const { data, error: rpcError } =
           await requireSupabase().rpc("ensure_wallets");
@@ -198,17 +222,17 @@ export default function Accounts() {
     }
   }
 
-  function walletBalance(currency: WalletCurrency): number {
+  function walletBalance(currency: string): number {
     if (currency === "USD") return Number(checking?.balance ?? 0);
     return Number(wallets[currency]?.balance ?? 0);
   }
 
-  function walletReference(currency: WalletCurrency): string | null {
+  function walletReference(currency: string): string | null {
     if (currency === "USD") return checking?.account_number ?? null;
     return wallets[currency]?.wallet_ref ?? null;
   }
 
-  function togglePanel(currency: WalletCurrency, action: WalletAction) {
+  function togglePanel(currency: string, action: WalletAction) {
     setNotice(null);
     setPanelError(null);
     setPanelAmount("");
@@ -223,25 +247,27 @@ export default function Accounts() {
 
   async function submitPanel(config: WalletCardConfig, action: WalletAction) {
     const { currency } = config;
-    const value = parseWalletAmount(panelAmount, currency);
+    const value = parseWalletAmount(panelAmount, config.decimals);
     if (value === null) {
       setPanelError(
-        currency === "BTC"
+        config.decimals > 2
           ? "Enter a valid amount, for example 0.01."
-          : "Enter a valid amount, for example 250 or 250.50.",
+          : config.decimals === 0
+            ? "Enter a valid whole amount, for example 500."
+            : "Enter a valid amount, for example 250 or 250.50.",
       );
       return;
     }
     if (value > config.cap) {
       setPanelError(
-        `You can ${action === "add" ? "add" : "send"} up to ${formatWalletAmount(currency, config.cap)} at a time.`,
+        `You can ${action === "add" ? "add" : "send"} up to ${formatWalletAmount(config.symbol, config.decimals, config.cap)} at a time.`,
       );
       return;
     }
     if (action === "send") {
       if (value > walletBalance(currency)) {
         setPanelError(
-          `Insufficient funds. Your ${config.name} balance is ${formatWalletAmount(currency, walletBalance(currency))}.`,
+          `Insufficient funds. Your ${config.name} balance is ${formatWalletAmount(config.symbol, config.decimals, walletBalance(currency))}.`,
         );
         return;
       }
@@ -318,9 +344,9 @@ export default function Accounts() {
         );
         if (rpcError) throw rpcError;
         const result = data as { new_balance?: number } | null;
-        message = `${formatWalletAmount(currency, value)} added to your ${config.name}.${
+        message = `${formatWalletAmount(config.symbol, config.decimals, value)} added to your ${config.name}.${
           result?.new_balance !== undefined
-            ? ` New balance ${formatWalletAmount(currency, Number(result.new_balance))}.`
+            ? ` New balance ${formatWalletAmount(config.symbol, config.decimals, Number(result.new_balance))}.`
             : ""
         }`;
       } else {
@@ -338,13 +364,13 @@ export default function Accounts() {
           reference?: string;
           new_balance?: number;
         } | null;
-        message = `${formatWalletAmount(currency, value)} sent to ${panelRecipient.trim()}.${
+        message = `${formatWalletAmount(config.symbol, config.decimals, value)} sent to ${panelRecipient.trim()}.${
           result?.reference
             ? ` Reference ${result.reference.slice(0, 8).toUpperCase()}.`
             : ""
         }${
           result?.new_balance !== undefined
-            ? ` New balance ${formatWalletAmount(currency, Number(result.new_balance))}.`
+            ? ` New balance ${formatWalletAmount(config.symbol, config.decimals, Number(result.new_balance))}.`
             : ""
         }`;
       }
@@ -428,7 +454,7 @@ export default function Accounts() {
     <div>
       <PageHeader
         title="All wallet"
-        subtitle="Your USD, Euro, Pounds and Crypto wallets in one place. Add money or send money from any wallet card."
+        subtitle="All your wallets in one place. Add money or send money from any wallet card."
       />
 
       {error && <ErrorBanner message={error} onRetry={() => void load()} />}
@@ -440,7 +466,7 @@ export default function Accounts() {
         <>
           {/* Wallet cards */}
           <div className="mt-7 grid items-start gap-5 md:grid-cols-2">
-            {WALLET_CARDS.map((config) => {
+            {[USD_CARD, ...walletTypes.map(configFromType)].map((config) => {
               const Icon = config.icon;
               const isUsd = config.currency === "USD";
               const ready = isUsd || walletsReady;
@@ -464,9 +490,7 @@ export default function Accounts() {
                             {config.name}
                           </h2>
                           <p className="text-sm text-white/75">
-                            {config.currency === "BTC"
-                              ? "Bitcoin balance"
-                              : `${config.currency} balance`}
+                            {config.currency} balance
                           </p>
                         </div>
                       </div>
@@ -478,9 +502,11 @@ export default function Accounts() {
                     </div>
 
                     <p className="mt-5 text-4xl font-extrabold tracking-tight break-words">
-                      {ready
-                        ? formatWalletAmount(config.currency, balance)
-                        : `${CURRENCY_SYMBOLS[config.currency]}0.00`}
+                      {formatWalletAmount(
+                        config.symbol,
+                        config.decimals,
+                        ready ? balance : 0,
+                      )}
                     </p>
                     {isUsd && savings && (
                       <p className="mt-1.5 text-sm text-white/80">
@@ -618,7 +644,9 @@ export default function Accounts() {
                               inputMode="decimal"
                               autoComplete="off"
                               placeholder={
-                                config.currency === "BTC" ? "0.00000000" : "0.00"
+                                config.decimals === 0
+                                  ? "0"
+                                  : `0.${"0".repeat(config.decimals)}`
                               }
                               value={panelAmount}
                               onChange={(e) => setPanelAmount(e.target.value)}
@@ -637,17 +665,17 @@ export default function Accounts() {
                                   onClick={() =>
                                     setPanelAmount(String(chip))
                                   }
-                                  aria-label={`Set amount to ${formatWalletAmount(config.currency, chip)}`}
+                                  aria-label={`Set amount to ${formatWalletAmount(config.symbol, config.decimals, chip)}`}
                                   className="min-h-11 rounded-full bg-white/15 px-4 py-2 text-sm font-bold ring-1 ring-white/30 transition hover:bg-white/25"
                                 >
-                                  {formatWalletAmount(config.currency, chip)}
+                                  {formatWalletAmount(config.symbol, config.decimals, chip)}
                                 </button>
                               ))}
                             </div>
                             {panelAction === "send" && (
                               <p className="mt-2 text-xs text-white/75">
                                 Available balance{" "}
-                                {formatWalletAmount(config.currency, balance)}
+                                {formatWalletAmount(config.symbol, config.decimals, balance)}
                               </p>
                             )}
                           </div>
@@ -916,28 +944,29 @@ export default function Accounts() {
             </div>
           )}
 
-          {/* Euro, Pounds and Crypto activity */}
+          {/* Wallet activity for admin-managed wallet types */}
           <h2 className="mt-10 text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
             Wallet activity
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Recent Euro, Pounds and Crypto wallet movements.
+            Recent movements across your extra wallets.
           </p>
           <div className="mt-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm sm:p-7">
             {!walletsReady ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                Euro, Pounds and Crypto wallets are being set up. Activity
-                will appear here once they are ready.
+                Wallets are being set up. Activity will appear here once
+                they are ready.
               </p>
             ) : walletTxs.length === 0 ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                No Euro, Pounds or Crypto activity yet. Add money to a
-                wallet above to get started.
+                No wallet activity yet. Add money to a wallet above to
+                get started.
               </p>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {walletTxs.map((tx) => {
                   const incoming = Number(tx.amount) >= 0;
+                  const txFormat = walletTxFormat(tx.currency, walletTypes);
                   return (
                     <li
                       key={tx.id}
@@ -983,14 +1012,16 @@ export default function Accounts() {
                         >
                           {incoming ? "+" : ""}
                           {formatWalletAmount(
-                            tx.currency,
+                            txFormat.symbol,
+                            txFormat.decimals,
                             Number(tx.amount),
                           )}
                         </p>
                         <p className="text-xs text-slate-400 dark:text-slate-500">
                           Balance{" "}
                           {formatWalletAmount(
-                            tx.currency,
+                            txFormat.symbol,
+                            txFormat.decimals,
                             Number(tx.balance_after),
                           )}
                         </p>

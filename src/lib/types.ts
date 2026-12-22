@@ -271,31 +271,56 @@ export interface Faq {
   updated_at: string;
 }
 
-export type WalletCurrency = "USD" | "EUR" | "GBP" | "BTC";
+/**
+ * Admin-managed wallet type shown as a card on the All wallet page.
+ * The admin adds, edits, activates, deactivates and deletes these from
+ * the Admin Dashboard; the frontend renders whatever active types the
+ * database returns, never a hardcoded list. The USD wallet is the
+ * existing checking and savings accounts, so USD is reserved and has
+ * no row here.
+ */
+export interface WalletType {
+  id: string;
+  code: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  gradient: string;
+  icon: string | null;
+  sort_order: number;
+  is_active: boolean;
+  max_add_amount: number | null;
+  created_at: string;
+  updated_at: string;
+}
 
 /**
- * Extra currency wallet (Euro, Pounds, Crypto). The USD wallet is the
- * existing checking and savings accounts, so USD has no row here.
- * Balances change only through the add_wallet_funds and
- * send_wallet_funds database functions.
+ * One customer's wallet of an admin-managed type, keyed by type code.
+ * Balances change only through the add_wallet_funds, send_wallet_funds
+ * and admin_adjust_wallet database functions.
  */
 export interface Wallet {
   id: string;
   user_id: string;
-  currency: Exclude<WalletCurrency, "USD">;
+  currency: string;
   balance: number;
   wallet_ref: string;
   created_at: string;
   updated_at: string;
 }
 
-export type WalletTransactionType = "add" | "send" | "receive";
+export type WalletTransactionType =
+  | "add"
+  | "send"
+  | "receive"
+  | "adjustment";
 
-/** One EUR, GBP or BTC wallet movement. Amount is signed. */
+/** One wallet movement. Amount is signed. History is kept even if the
+ * wallet type is later deleted, so currency is a plain code. */
 export interface WalletTransaction {
   id: string;
   user_id: string;
-  currency: Exclude<WalletCurrency, "USD">;
+  currency: string;
   type: WalletTransactionType;
   amount: number;
   counterparty: string | null;

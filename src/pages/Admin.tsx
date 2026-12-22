@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Calculator,
   CircleHelp,
+  Coins,
   CreditCard,
   History,
   Landmark,
@@ -26,6 +27,7 @@ import LoanPlansAdmin from "../components/LoanPlansAdmin";
 import SavingsPlansAdmin from "../components/SavingsPlansAdmin";
 import FaqsAdmin from "../components/FaqsAdmin";
 import NewsletterAdmin from "../components/NewsletterAdmin";
+import WalletsAdmin from "../components/WalletsAdmin";
 import Logo from "../components/Logo";
 import UserAvatar from "../components/UserAvatar";
 import {
@@ -73,6 +75,7 @@ type AdminTab =
   | "savings-plans"
   | "faqs"
   | "newsletter"
+  | "wallets"
   | "cards"
   | "transactions";
 
@@ -104,6 +107,7 @@ const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "savings-plans", label: "Savings plans", icon: PiggyBank },
   { id: "faqs", label: "FAQs", icon: CircleHelp },
   { id: "newsletter", label: "Newsletter", icon: Mail },
+  { id: "wallets", label: "Wallets", icon: Coins },
   { id: "cards", label: "Cards", icon: CreditCard },
   { id: "transactions", label: "Transactions", icon: History },
 ];
@@ -1804,6 +1808,8 @@ export default function Admin() {
                 <FaqsAdmin />
               ) : tab === "newsletter" ? (
                 <NewsletterAdmin />
+              ) : tab === "wallets" ? (
+                <WalletsAdmin />
               ) : loading && !data ? (
                 <SkeletonRows rows={4} />
               ) : !data ? (
