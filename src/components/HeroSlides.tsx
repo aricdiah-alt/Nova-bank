@@ -36,9 +36,9 @@ const SLIDES = [
   },
 ];
 
-/* Each slide holds for about 1.5 seconds, plus the 700ms slide
-   transition, so the auto-advance interval is 2200ms. */
-const AUTO_ADVANCE_MS = 2200;
+/* Each slide holds for 2 seconds, plus the 700ms slide
+   transition, so the auto-advance interval is 2700ms. */
+const AUTO_ADVANCE_MS = 2700;
 const TRANSITION_MS = 700;
 
 export default function HeroSlides() {
