@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Calculator,
@@ -245,7 +245,13 @@ const smallButtonClass =
 
 export default function Admin() {
   const { isAdmin, user, signOut } = useAuth();
-  const [tab, setTab] = useState<AdminTab>("overview");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<AdminTab>(() => {
+    const requested = searchParams.get("tab");
+    return TABS.some((item) => item.id === requested)
+      ? (requested as AdminTab)
+      : "overview";
+  });
   const [navOpen, setNavOpen] = useState(false);
   const navCloseRef = useRef<HTMLButtonElement>(null);
 

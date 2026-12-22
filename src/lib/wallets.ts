@@ -11,7 +11,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { WalletType } from "./types";
+import type { WalletKind, WalletType } from "./types";
 
 /**
  * Shared wallet presentation presets. Wallet types themselves are
@@ -102,8 +102,13 @@ export function walletIcon(key: string | null | undefined): LucideIcon {
   return WALLET_ICONS.find((preset) => preset.key === key)?.icon ?? Wallet;
 }
 
+const STABLECOIN_BASES = ["USDT", "USDC", "DAI", "BUSD"];
+
 /** Quick amount chips suited to the wallet's decimal places. */
-export function walletChips(decimals: number): number[] {
+export function walletChips(decimals: number, code = ""): number[] {
+  if (STABLECOIN_BASES.includes(code.toUpperCase().split("-")[0])) {
+    return [10, 50, 100, 500];
+  }
   if (decimals > 2) return [0.001, 0.01, 0.05, 0.1];
   if (decimals === 0) return [100, 500, 1000, 5000];
   return [10, 50, 100, 500];
@@ -114,6 +119,8 @@ export function walletCap(type: WalletType): number {
   if (type.max_add_amount !== null && Number(type.max_add_amount) > 0) {
     return Number(type.max_add_amount);
   }
+  const base = type.code.toUpperCase().split("-")[0];
+  if (STABLECOIN_BASES.includes(base)) return 100000;
   return type.decimals > 2 ? 5 : 100000;
 }
 
@@ -135,6 +142,11 @@ export const FALLBACK_WALLET_TYPES: WalletType[] = [
     sort_order: 1,
     is_active: true,
     max_add_amount: null,
+    kind: "fiat",
+    network: null,
+    deposit_address: null,
+    account_format: "standard",
+    instructions: null,
     created_at: "",
     updated_at: "",
   },
@@ -149,6 +161,11 @@ export const FALLBACK_WALLET_TYPES: WalletType[] = [
     sort_order: 2,
     is_active: true,
     max_add_amount: null,
+    kind: "fiat",
+    network: null,
+    deposit_address: null,
+    account_format: "standard",
+    instructions: null,
     created_at: "",
     updated_at: "",
   },
@@ -163,6 +180,11 @@ export const FALLBACK_WALLET_TYPES: WalletType[] = [
     sort_order: 3,
     is_active: true,
     max_add_amount: null,
+    kind: "crypto",
+    network: "Bitcoin",
+    deposit_address: null,
+    account_format: "crypto",
+    instructions: null,
     created_at: "",
     updated_at: "",
   },
@@ -183,3 +205,24 @@ export function walletTxFormat(
   if (type) return { symbol: type.symbol, decimals: type.decimals };
   return { symbol: `${code} `, decimals: code === "BTC" ? 8 : 2 };
 }
+
+/**
+ * Wallet kind. Before the Phase 14 SQL runs the kind column does not
+ * exist, so infer: BTC and high-decimal wallets are crypto, the rest
+ * fiat. Once the column exists the admin setting wins.
+ */
+export function walletKind(type: WalletType): WalletKind {
+  if (type.kind === "crypto" || type.kind === "fiat") return type.kind;
+  return type.code === "BTC" || type.decimals > 2 ? "crypto" : "fiat";
+}
+
+export const WALLET_ACCOUNT_FORMATS: {
+  key: string;
+  label: string;
+  example: string;
+}[] = [
+  { key: "standard", label: "Standard code reference", example: "EUR-8K2QX4" },
+  { key: "numeric10", label: "10-digit numeric", example: "4829103756" },
+  { key: "iban", label: "IBAN style", example: "EUR12 3456 7890 1234 5678" },
+  { key: "crypto", label: "Crypto address style", example: "bc1q8k2qx4..." },
+];

@@ -102,12 +102,32 @@ export function friendlyError(err: unknown): string {
   if (lower.includes("only an admin")) {
     return "Only an admin can do that.";
   }
+  if (lower.includes("deposit address") && lower.includes("set up")) {
+    return "The deposit address for this wallet is being set up. Please try again soon.";
+  }
+  if (lower.includes("pending until admin approval")) {
+    return "Crypto deposits stay pending until admin approval. Use Add money on the wallet to submit your deposit.";
+  }
+  if (lower.includes("rate has changed")) {
+    return "The conversion rate has changed. Refresh the rate and try again.";
+  }
+  if (lower.includes("already been")) {
+    return message;
+  }
   if (
     lower.includes("ensure_wallets") ||
     lower.includes("add_wallet_funds") ||
     lower.includes("send_wallet_funds") ||
     lower.includes("admin_adjust_wallet") ||
     lower.includes("admin_delete_wallet") ||
+    lower.includes("create_deposit_request") ||
+    lower.includes("admin_approve_deposit") ||
+    lower.includes("admin_reject_deposit") ||
+    lower.includes("convert_wallet_funds") ||
+    lower.includes("send_external") ||
+    lower.includes("deposit_requests") ||
+    lower.includes("deposit_address") ||
+    lower.includes("account_format") ||
     lower.includes("wallet_types") ||
     lower.includes("wallets") ||
     lower.includes("wallet_transactions")

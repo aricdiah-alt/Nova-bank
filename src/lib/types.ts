@@ -279,6 +279,14 @@ export interface Faq {
  * existing checking and savings accounts, so USD is reserved and has
  * no row here.
  */
+export type WalletKind = "fiat" | "crypto";
+
+export type WalletAccountFormat =
+  | "standard"
+  | "numeric10"
+  | "iban"
+  | "crypto";
+
 export interface WalletType {
   id: string;
   code: string;
@@ -290,8 +298,32 @@ export interface WalletType {
   sort_order: number;
   is_active: boolean;
   max_add_amount: number | null;
+  /**
+   * Phase 14 fields. Null or undefined until
+   * db/phase14-wallet-upgrade.sql has run, so the UI must infer safely.
+   */
+  kind?: WalletKind | null;
+  /** Crypto network, for example TRC20, BEP20 or Bitcoin. */
+  network?: string | null;
+  /** Admin-set crypto deposit address shown to customers. */
+  deposit_address?: string | null;
+  account_format?: WalletAccountFormat | null;
+  instructions?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** A crypto deposit waiting for admin approval before it is credited. */
+export interface DepositRequest {
+  id: string;
+  user_id: string;
+  currency: string;
+  amount: number;
+  status: "pending" | "approved" | "rejected";
+  reference: string;
+  created_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
 }
 
 /**
@@ -313,7 +345,11 @@ export type WalletTransactionType =
   | "add"
   | "send"
   | "receive"
-  | "adjustment";
+  | "adjustment"
+  | "convert_in"
+  | "convert_out"
+  | "external"
+  | "deposit_request";
 
 /** One wallet movement. Amount is signed. History is kept even if the
  * wallet type is later deleted, so currency is a plain code. */

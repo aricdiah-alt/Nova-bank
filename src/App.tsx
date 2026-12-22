@@ -3,6 +3,9 @@ import AppShell from "./components/AppShell";
 import Preloader from "./components/Preloader";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Accounts from "./pages/Accounts";
+import AdminWalletSetup from "./pages/AdminWalletSetup";
+import WalletAdd from "./pages/WalletAdd";
+import WalletSend from "./pages/WalletSend";
 import ActionSettings from "./pages/ActionSettings";
 import AddFund from "./pages/AddFund";
 import Admin from "./pages/Admin";
@@ -56,6 +59,8 @@ export default function App() {
         <Route path="/app" element={<AppShell />}>
           <Route index element={<Dashboard />} />
           <Route path="wallet" element={<Accounts />} />
+          <Route path="wallet/:code/add" element={<WalletAdd />} />
+          <Route path="wallet/:code/send" element={<WalletSend />} />
           <Route path="accounts" element={<Accounts />} />
           <Route path="transactions" element={<History />} />
           <Route path="history" element={<History />} />
@@ -88,6 +93,11 @@ export default function App() {
           <Route path="settings/notifications" element={<Notifications />} />
         </Route>
         <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/wallets/new" element={<AdminWalletSetup />} />
+        <Route
+          path="/admin/wallets/:code/edit"
+          element={<AdminWalletSetup />}
+        />
       </Route>
 
       <Route

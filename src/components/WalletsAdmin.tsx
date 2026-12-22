@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Check, Clock, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   ErrorBanner,
   SkeletonRows,
@@ -11,15 +12,14 @@ import {
 } from "./banking";
 import { requireSupabase } from "../lib/supabase";
 import { formatWalletAmount } from "../lib/format";
-import { parseWalletAmount } from "../lib/banking";
+import { formatTxDateTime, parseWalletAmount } from "../lib/banking";
 import {
-  WALLET_GRADIENTS,
-  WALLET_ICONS,
   walletGradientClass,
   walletIcon,
+  walletKind,
   walletTxFormat,
 } from "../lib/wallets";
-import type { Wallet, WalletType } from "../lib/types";
+import type { DepositRequest, Wallet, WalletType } from "../lib/types";
 
 /**
  * Admin control for customer wallets. Wallet types (Euro, Pounds,
@@ -33,48 +33,9 @@ import type { Wallet, WalletType } from "../lib/types";
  * from the Accounts section, so USD cannot be added here.
  */
 
-interface TypeForm {
-  name: string;
-  code: string;
-  symbol: string;
-  decimals: string;
-  gradient: string;
-  icon: string;
-  sortOrder: string;
-  maxAddAmount: string;
-  isActive: boolean;
-}
-
-const EMPTY_FORM: TypeForm = {
-  name: "",
-  code: "",
-  symbol: "",
-  decimals: "2",
-  gradient: "blue",
-  icon: "wallet",
-  sortOrder: "0",
-  maxAddAmount: "",
-  isActive: true,
-};
-
 interface CustomerWallet extends Wallet {
   customerName: string;
   customerEmail: string;
-}
-
-function formFromType(type: WalletType): TypeForm {
-  return {
-    name: type.name,
-    code: type.code,
-    symbol: type.symbol,
-    decimals: String(type.decimals),
-    gradient: type.gradient,
-    icon: type.icon ?? "wallet",
-    sortOrder: String(type.sort_order),
-    maxAddAmount:
-      type.max_add_amount === null ? "" : String(type.max_add_amount),
-    isActive: type.is_active,
-  };
 }
 
 function walletsAdminError(err: unknown): string {
@@ -85,6 +46,13 @@ function walletsAdminError(err: unknown): string {
         ? String((err as { message: unknown }).message)
         : "Something went wrong. Please try again.";
   const lower = message.toLowerCase();
+  if (
+    lower.includes("deposit_requests") ||
+    lower.includes("admin_approve_deposit") ||
+    lower.includes("admin_reject_deposit")
+  ) {
+    return "Crypto deposit approval is not switched on yet. Run db/phase14-wallet-upgrade.sql in the Supabase SQL Editor, then refresh this panel.";
+  }
   if (
     lower.includes("wallet_types") ||
     lower.includes("admin_adjust_wallet") ||
@@ -124,13 +92,15 @@ export default function WalletsAdmin() {
   const [success, setSuccess] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<TypeForm>(EMPTY_FORM);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [confirmDeleteType, setConfirmDeleteType] =
     useState<WalletType | null>(null);
+  const [depositRequests, setDepositRequests] = useState<
+    (DepositRequest & { customerName: string; customerEmail: string })[] | null
+  >(null);
+  const [confirmReview, setConfirmReview] = useState<{
+    request: DepositRequest & { customerName: string; customerEmail: string };
+    action: "approve" | "reject";
+  } | null>(null);
 
   const [search, setSearch] = useState("");
   const [adjustWallet, setAdjustWallet] = useState<CustomerWallet | null>(
@@ -189,6 +159,46 @@ export default function WalletsAdmin() {
     } catch (err) {
       setCustomerWallets(null);
       setLoadError((current) => current ?? walletsAdminError(err));
+    }
+    try {
+      const [requestsRes, profilesRes] = await Promise.all([
+        supabase
+          .from("deposit_requests")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50),
+        supabase.from("profiles").select("id, email, full_name"),
+      ]);
+      if (requestsRes.error) throw requestsRes.error;
+      const profiles = new Map(
+        (
+          (profilesRes.data as
+            | { id: string; email: string; full_name: string | null }[]
+            | null) ?? []
+        ).map((profile) => [profile.id, profile]),
+      );
+      const rows = ((requestsRes.data as DepositRequest[] | null) ?? []).map(
+        (request) => ({
+          ...request,
+          customerName:
+            profiles.get(request.user_id)?.full_name ?? "Nova Bank customer",
+          customerEmail: profiles.get(request.user_id)?.email ?? "",
+        }),
+      );
+      // Pending first, newest first inside each group.
+      rows.sort((a, b) =>
+        a.status === b.status
+          ? b.created_at.localeCompare(a.created_at)
+          : a.status === "pending"
+            ? -1
+            : b.status === "pending"
+              ? 1
+              : 0,
+      );
+      setDepositRequests(rows);
+    } catch {
+      // Phase 14 not run yet; section shows its setup message.
+      setDepositRequests(null);
     } finally {
       setLoading(false);
     }
@@ -215,101 +225,6 @@ export default function WalletsAdmin() {
         .includes(query),
     );
   }, [customerWallets, search, types]);
-
-  function openCreate() {
-    const nextOrder =
-      types && types.length > 0
-        ? Math.max(...types.map((type) => type.sort_order)) + 1
-        : 1;
-    setEditingId(null);
-    setForm({ ...EMPTY_FORM, sortOrder: String(nextOrder) });
-    setFormError(null);
-    setFormOpen(true);
-  }
-
-  function openEdit(type: WalletType) {
-    setEditingId(type.id);
-    setForm(formFromType(type));
-    setFormError(null);
-    setFormOpen(true);
-  }
-
-  function validateForm(): string | null {
-    if (!form.name.trim()) return "Give the wallet a name, for example Euro Wallet.";
-    const code = form.code.trim().toUpperCase();
-    if (!/^[A-Z0-9]{2,10}$/.test(code)) {
-      return "Code must be 2 to 10 letters or numbers, for example EUR, NGN or ETH.";
-    }
-    if (code === "USD") {
-      return "USD is the default wallet from checking and savings accounts, so it cannot be added here.";
-    }
-    if (!form.symbol.trim() || form.symbol.trim().length > 4) {
-      return "Enter a short symbol, for example €, £ or ₿.";
-    }
-    const decimals = Number(form.decimals);
-    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 8) {
-      return "Decimal places must be a whole number from 0 to 8.";
-    }
-    const sort = Number(form.sortOrder);
-    if (!Number.isInteger(sort)) return "Display order must be a whole number.";
-    if (form.maxAddAmount.trim()) {
-      const max = Number(form.maxAddAmount);
-      if (!Number.isFinite(max) || max <= 0) {
-        return "Maximum add amount must be greater than zero, or left blank for the default.";
-      }
-    }
-    return null;
-  }
-
-  async function handleSave() {
-    const validation = validateForm();
-    if (validation) {
-      setFormError(validation);
-      return;
-    }
-    setSaving(true);
-    setFormError(null);
-    setActionError(null);
-    setSuccess(null);
-    const payload = {
-      name: form.name.trim(),
-      code: form.code.trim().toUpperCase(),
-      symbol: form.symbol.trim(),
-      decimals: Number(form.decimals),
-      gradient: form.gradient,
-      icon: form.icon,
-      sort_order: Number(form.sortOrder),
-      max_add_amount: form.maxAddAmount.trim()
-        ? Number(form.maxAddAmount)
-        : null,
-      is_active: form.isActive,
-      updated_at: new Date().toISOString(),
-    };
-    try {
-      const supabase = requireSupabase();
-      const { error } = editingId
-        ? await supabase
-            .from("wallet_types")
-            .update(payload)
-            .eq("id", editingId)
-        : await supabase.from("wallet_types").insert(payload);
-      if (error) throw error;
-      setSuccess(
-        editingId
-          ? `${payload.name} updated. Customer dashboards now show the new settings.`
-          : payload.is_active
-            ? `${payload.name} is now live on user dashboards. Customers see it on their All wallet page with a zero balance.`
-            : `${payload.name} added as inactive. Activate it to show it on user dashboards.`,
-      );
-      setFormOpen(false);
-      setEditingId(null);
-      await load();
-    } catch (err) {
-      setFormError(walletsAdminError(err));
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function toggleActive(type: WalletType) {
     setBusyKey(`toggle-${type.id}`);
@@ -351,6 +266,33 @@ export default function WalletsAdmin() {
         `${type.name} deleted. It has been removed from all user dashboards.`,
       );
       setConfirmDeleteType(null);
+      await load();
+    } catch (err) {
+      setActionError(walletsAdminError(err));
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function handleReviewDeposit() {
+    if (!confirmReview) return;
+    const { request, action } = confirmReview;
+    setBusyKey(`deposit-${request.id}`);
+    setActionError(null);
+    setSuccess(null);
+    try {
+      const { error } = await requireSupabase().rpc(
+        action === "approve" ? "admin_approve_deposit" : "admin_reject_deposit",
+        { p_request_id: request.id },
+      );
+      if (error) throw error;
+      const format = walletTxFormat(request.currency, types ?? []);
+      setSuccess(
+        action === "approve"
+          ? `Deposit approved. ${formatWalletAmount(format.symbol, format.decimals, Number(request.amount))} credited to ${request.customerName} ${request.currency} wallet.`
+          : `Deposit rejected. ${request.customerName} has been notified.`,
+      );
+      setConfirmReview(null);
       await load();
     } catch (err) {
       setActionError(walletsAdminError(err));
@@ -455,9 +397,6 @@ export default function WalletsAdmin() {
     }
   }
 
-  const previewIcon = walletIcon(form.icon);
-  const PreviewIcon = previewIcon;
-
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -472,14 +411,13 @@ export default function WalletsAdmin() {
             to remove it and its balances everywhere.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={openCreate}
+        <Link
+          to="/admin/wallets/new"
           className={`${smallButtonClass} bg-orange-500 text-white shadow-orange-500/25 hover:bg-orange-400`}
         >
           <Plus className="h-4 w-4" />
           Add wallet
-        </button>
+        </Link>
       </div>
 
       {success && (
@@ -498,229 +436,6 @@ export default function WalletsAdmin() {
         </div>
       )}
 
-      {formOpen && (
-        <form
-          className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleSave();
-          }}
-        >
-          <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-            {editingId ? "Edit wallet" : "Add wallet"}
-          </h3>
-          {formError && (
-            <div className="mt-4">
-              <ErrorBanner message={formError} />
-            </div>
-          )}
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="wallet-name" className={labelClass}>
-                Wallet name
-              </label>
-              <input
-                id="wallet-name"
-                className={inputClass}
-                value={form.name}
-                onChange={(event) =>
-                  setForm({ ...form, name: event.target.value })
-                }
-                placeholder="Euro Wallet"
-              />
-            </div>
-            <div>
-              <label htmlFor="wallet-code" className={labelClass}>
-                Code
-              </label>
-              <input
-                id="wallet-code"
-                className={`${inputClass} uppercase disabled:opacity-60`}
-                value={form.code}
-                disabled={editingId !== null}
-                onChange={(event) =>
-                  setForm({
-                    ...form,
-                    code: event.target.value.toUpperCase(),
-                  })
-                }
-                placeholder="EUR"
-                autoComplete="off"
-              />
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                {editingId
-                  ? "Code cannot change after creation, so customer balances and history stay linked."
-                  : "Short uppercase code, for example EUR, NGN or ETH. USD is reserved."}
-              </p>
-            </div>
-            <div>
-              <label htmlFor="wallet-symbol" className={labelClass}>
-                Symbol
-              </label>
-              <input
-                id="wallet-symbol"
-                className={inputClass}
-                value={form.symbol}
-                onChange={(event) =>
-                  setForm({ ...form, symbol: event.target.value })
-                }
-                placeholder="€"
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <label htmlFor="wallet-decimals" className={labelClass}>
-                Decimal places
-              </label>
-              <input
-                id="wallet-decimals"
-                className={inputClass}
-                type="number"
-                min="0"
-                max="8"
-                step="1"
-                value={form.decimals}
-                onChange={(event) =>
-                  setForm({ ...form, decimals: event.target.value })
-                }
-              />
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                2 for normal currencies, 8 for crypto-style wallets.
-              </p>
-            </div>
-            <div>
-              <label htmlFor="wallet-gradient" className={labelClass}>
-                Card colour
-              </label>
-              <select
-                id="wallet-gradient"
-                className={inputClass}
-                value={form.gradient}
-                onChange={(event) =>
-                  setForm({ ...form, gradient: event.target.value })
-                }
-              >
-                {WALLET_GRADIENTS.map((preset) => (
-                  <option key={preset.key} value={preset.key}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="wallet-icon" className={labelClass}>
-                Card icon
-              </label>
-              <select
-                id="wallet-icon"
-                className={inputClass}
-                value={form.icon}
-                onChange={(event) =>
-                  setForm({ ...form, icon: event.target.value })
-                }
-              >
-                {WALLET_ICONS.map((preset) => (
-                  <option key={preset.key} value={preset.key}>
-                    {preset.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="wallet-sort" className={labelClass}>
-                Display order
-              </label>
-              <input
-                id="wallet-sort"
-                className={inputClass}
-                type="number"
-                step="1"
-                value={form.sortOrder}
-                onChange={(event) =>
-                  setForm({ ...form, sortOrder: event.target.value })
-                }
-              />
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Lower numbers show first, after the USD wallet.
-              </p>
-            </div>
-            <div>
-              <label htmlFor="wallet-max" className={labelClass}>
-                Maximum add or send amount (optional)
-              </label>
-              <input
-                id="wallet-max"
-                className={inputClass}
-                inputMode="decimal"
-                value={form.maxAddAmount}
-                onChange={(event) =>
-                  setForm({ ...form, maxAddAmount: event.target.value })
-                }
-                placeholder="Default"
-                autoComplete="off"
-              />
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Leave blank for the default cap.
-              </p>
-            </div>
-            <div
-              className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 py-3 text-white sm:col-span-2 ${walletGradientClass(form.gradient)}`}
-              aria-hidden="true"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
-                <PreviewIcon className="h-5 w-5" />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate font-bold">
-                  {form.name.trim() || "Wallet name"}
-                </span>
-                <span className="block text-sm text-white/80">
-                  {formatWalletAmount(
-                    form.symbol.trim() || "?",
-                    Number.isInteger(Number(form.decimals))
-                      ? Number(form.decimals)
-                      : 2,
-                    0,
-                  )}
-                </span>
-              </span>
-            </div>
-            <label className="flex min-h-11 items-center gap-3 text-sm font-bold text-slate-700 sm:col-span-2 dark:text-slate-200">
-              <input
-                type="checkbox"
-                className="h-5 w-5 rounded accent-orange-500"
-                checked={form.isActive}
-                onChange={(event) =>
-                  setForm({ ...form, isActive: event.target.checked })
-                }
-              />
-              Active, show on user dashboards
-            </label>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}
-            >
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {editingId ? "Save changes" : "Add wallet"}
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                setFormOpen(false);
-                setEditingId(null);
-              }}
-              className={secondaryButtonClass}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
-
       <div className="mt-5">
         {loading && !types ? (
           <SkeletonRows rows={3} />
@@ -730,8 +445,8 @@ export default function WalletsAdmin() {
               No extra wallets yet
             </p>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
-              Customers only see the default USD wallet. Add a wallet with
-              the Add wallet button and it appears on their All wallet page.
+              Customers only see the default USD wallet. Add a wallet on the
+              setup page and it appears on their All wallet page.
             </p>
           </div>
         ) : types ? (
@@ -759,8 +474,15 @@ export default function WalletsAdmin() {
                           {type.name}
                         </p>
                         <p className="mt-0.5 text-xs font-semibold tracking-wide text-slate-400 uppercase dark:text-slate-500">
-                          {type.code} · {type.symbol} · {type.decimals}{" "}
-                          decimals · Order {type.sort_order}
+                          {type.code} · {type.symbol} ·{" "}
+                          {walletKind(type) === "crypto"
+                            ? `Crypto${type.network ? ` · ${type.network}` : ""} · ${
+                                type.deposit_address
+                                  ? "Deposit address set"
+                                  : "No deposit address yet"
+                              }`
+                            : "Fiat"}{" "}
+                          · {type.decimals} decimals · Order {type.sort_order}
                           {type.max_add_amount !== null
                             ? ` · Max ${formatWalletAmount(type.symbol, type.decimals, Number(type.max_add_amount))}`
                             : ""}
@@ -813,14 +535,14 @@ export default function WalletsAdmin() {
                     </div>
                   ) : (
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(type)}
+                      <Link
+                        to={`/admin/wallets/${type.code}/edit`}
                         className={outlineButtonClass}
+                        aria-label={`Edit ${type.name} setup`}
                       >
                         <Pencil className="h-4 w-4" />
-                        Edit
-                      </button>
+                        Edit setup
+                      </Link>
                       <button
                         type="button"
                         disabled={busyKey === `toggle-${type.id}`}
@@ -847,6 +569,175 @@ export default function WalletsAdmin() {
             })}
           </ul>
         ) : null}
+      </div>
+
+      <h3 className="mt-10 text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+        Deposit requests
+        {depositRequests &&
+          depositRequests.some((r) => r.status === "pending") && (
+            <span className="ml-2 rounded-full bg-amber-100 px-2.5 py-1 align-middle text-xs font-extrabold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              {depositRequests.filter((r) => r.status === "pending").length}{" "}
+              pending
+            </span>
+          )}
+      </h3>
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        Crypto deposits customers submitted from Add money. Approve to
+        credit their wallet, or reject. The customer is notified either
+        way.
+      </p>
+      <div className="mt-4">
+        {depositRequests === null ? (
+          <div className="rounded-3xl border border-slate-200 bg-white px-5 py-8 text-center dark:border-slate-800 dark:bg-slate-900">
+            <p className="font-bold text-slate-900 dark:text-slate-100">
+              Deposit approval is being set up
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+              Run db/phase14-wallet-upgrade.sql in the Supabase SQL Editor,
+              then refresh. Crypto deposit requests will appear here,
+              pending first.
+            </p>
+          </div>
+        ) : depositRequests.length === 0 ? (
+          <div className="rounded-3xl border border-slate-200 bg-white px-5 py-8 text-center dark:border-slate-800 dark:bg-slate-900">
+            <p className="font-bold text-slate-900 dark:text-slate-100">
+              No deposit requests yet
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+              When a customer adds money to a crypto wallet, their pending
+              request appears here for your approval.
+            </p>
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {depositRequests.map((request) => {
+              const format = walletTxFormat(request.currency, types ?? []);
+              const type = types?.find((t) => t.code === request.currency);
+              const confirming =
+                confirmReview?.request.id === request.id
+                  ? confirmReview.action
+                  : null;
+              return (
+                <li
+                  key={request.id}
+                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-900 dark:text-slate-100">
+                        {request.customerName}
+                      </p>
+                      <p className="truncate text-sm text-slate-500 dark:text-slate-400">
+                        {request.customerEmail}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                        {type?.name ?? `${request.currency} Wallet`}
+                        {type?.network ? ` · ${type.network}` : ""} ·{" "}
+                        {formatTxDateTime(request.created_at)} · Reference{" "}
+                        {request.reference.slice(0, 8).toUpperCase()}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
+                        {formatWalletAmount(
+                          format.symbol,
+                          format.decimals,
+                          Number(request.amount),
+                        )}
+                      </p>
+                      <span
+                        className={`mt-1 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold capitalize ${
+                          request.status === "approved"
+                            ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                            : request.status === "rejected"
+                              ? "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
+                              : "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                        }`}
+                      >
+                        {request.status === "pending" && (
+                          <Clock className="h-3.5 w-3.5" />
+                        )}
+                        {request.status === "pending"
+                          ? "Pending approval"
+                          : request.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  {request.status === "pending" &&
+                    (confirming ? (
+                      <div
+                        className={`mt-4 rounded-2xl border p-4 ${
+                          confirming === "approve"
+                            ? "border-teal-200 bg-teal-50 dark:border-teal-900 dark:bg-teal-950/50"
+                            : "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/50"
+                        }`}
+                      >
+                        <p
+                          className={`text-sm font-bold ${
+                            confirming === "approve"
+                              ? "text-teal-800 dark:text-teal-200"
+                              : "text-red-800 dark:text-red-200"
+                          }`}
+                        >
+                          {confirming === "approve"
+                            ? `Approve this deposit? ${formatWalletAmount(format.symbol, format.decimals, Number(request.amount))} will be credited to ${request.customerName} ${request.currency} wallet straight away.`
+                            : `Reject this deposit? No money will be credited and ${request.customerName} will be notified.`}
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-3">
+                          <button
+                            type="button"
+                            disabled={busyKey === `deposit-${request.id}`}
+                            onClick={() => void handleReviewDeposit()}
+                            className={`${smallButtonClass} ${
+                              confirming === "approve"
+                                ? "bg-teal-600 text-white hover:bg-teal-500"
+                                : "bg-red-600 text-white hover:bg-red-500"
+                            }`}
+                          >
+                            {busyKey === `deposit-${request.id}` && (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            )}
+                            {confirming === "approve"
+                              ? "Approve and credit"
+                              : "Reject deposit"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmReview(null)}
+                            className={`${smallButtonClass} border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200`}
+                          >
+                            Go back
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmReview({ request, action: "approve" })
+                          }
+                          className={`${smallButtonClass} bg-teal-600 text-white hover:bg-teal-500`}
+                        >
+                          <Check className="h-4 w-4" /> Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmReview({ request, action: "reject" })
+                          }
+                          className={dangerOutlineClass}
+                        >
+                          <X className="h-4 w-4" /> Reject
+                        </button>
+                      </div>
+                    ))}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       <h3 className="mt-10 text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
