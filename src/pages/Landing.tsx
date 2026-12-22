@@ -16,6 +16,7 @@ import OurPlans from "../components/OurPlans";
 import FaqSection from "../components/FaqSection";
 import SiteFooter from "../components/SiteFooter";
 import Logo from "../components/Logo";
+import HeroSlides from "../components/HeroSlides";
 import { HERO_BG_DATA_URI } from "../assets/hero-bg";
 
 const FEATURES = [
@@ -376,6 +377,9 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      {/* Animated product slides, right below the hero */}
+      <HeroSlides />
 
       {/* Features */}
       <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-5 sm:py-16 lg:px-8 lg:py-24">
