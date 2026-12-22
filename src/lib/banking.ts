@@ -1,5 +1,5 @@
 import { requireSupabase } from "./supabase";
-import type { Account, TransactionType } from "./types";
+import type { Account, TransactionType, WalletCurrency } from "./types";
 
 /**
  * Load the signed-in user's accounts. Explicitly filtered by user_id:
@@ -31,6 +31,24 @@ export function parseAmount(raw: string): number | null {
   const value = Number(cleaned);
   if (!Number.isFinite(value) || value <= 0) return null;
   return Math.round(value * 100) / 100;
+}
+
+/**
+ * Parse a wallet amount. Fiat wallets allow two decimal places, the BTC
+ * crypto wallet allows up to eight. Returns null when invalid.
+ */
+export function parseWalletAmount(
+  raw: string,
+  currency: WalletCurrency,
+): number | null {
+  const cleaned = raw.replace(/[$€£₿,\s]/g, "");
+  const pattern =
+    currency === "BTC" ? /^\d+(\.\d{1,8})?$/ : /^\d+(\.\d{1,2})?$/;
+  if (!pattern.test(cleaned)) return null;
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const factor = currency === "BTC" ? 100000000 : 100;
+  return Math.round(value * factor) / factor;
 }
 
 /** Turn a Supabase/Postgres error into a friendly message. */
@@ -65,6 +83,24 @@ export function friendlyError(err: unknown): string {
   }
   if (lower.includes("duplicate") || lower.includes("unique")) {
     return "That account number is already saved in your beneficiaries.";
+  }
+  if (lower.includes("no nova bank customer found")) {
+    return "No Nova Bank customer found with that email address. Check the email and try again.";
+  }
+  if (lower.includes("your own wallet")) {
+    return "You cannot send money to your own wallet. Enter another customer's email.";
+  }
+  if (lower.includes("no more than")) {
+    return message;
+  }
+  if (
+    lower.includes("ensure_wallets") ||
+    lower.includes("add_wallet_funds") ||
+    lower.includes("send_wallet_funds") ||
+    lower.includes("wallets") ||
+    lower.includes("wallet_transactions")
+  ) {
+    return "Euro, Pounds and Crypto wallets are being set up. Please try again soon.";
   }
   if (lower.includes("permission denied")) {
     return "Permission denied. Make sure db/schema.sql has been run in your Supabase project.";

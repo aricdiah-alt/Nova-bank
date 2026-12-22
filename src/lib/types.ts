@@ -271,6 +271,40 @@ export interface Faq {
   updated_at: string;
 }
 
+export type WalletCurrency = "USD" | "EUR" | "GBP" | "BTC";
+
+/**
+ * Extra currency wallet (Euro, Pounds, Crypto). The USD wallet is the
+ * existing checking and savings accounts, so USD has no row here.
+ * Balances change only through the add_wallet_funds and
+ * send_wallet_funds database functions.
+ */
+export interface Wallet {
+  id: string;
+  user_id: string;
+  currency: Exclude<WalletCurrency, "USD">;
+  balance: number;
+  wallet_ref: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type WalletTransactionType = "add" | "send" | "receive";
+
+/** One EUR, GBP or BTC wallet movement. Amount is signed. */
+export interface WalletTransaction {
+  id: string;
+  user_id: string;
+  currency: Exclude<WalletCurrency, "USD">;
+  type: WalletTransactionType;
+  amount: number;
+  counterparty: string | null;
+  description: string | null;
+  reference: string;
+  balance_after: number;
+  created_at: string;
+}
+
 /**
  * Newsletter subscriber collected from the website footer. The public
  * can only insert; only admins can read the list (enforced by RLS).
