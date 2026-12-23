@@ -6,7 +6,6 @@ import {
   Building2,
   CheckCircle2,
   Download,
-  Landmark,
   Loader2,
   Printer,
   RefreshCw,
@@ -44,7 +43,7 @@ import {
   secondaryButtonClass,
 } from "../components/banking";
 
-type SendMode = "convert" | "nova" | "external";
+type SendMode = "convert" | "external";
 
 interface SendSuccess {
   title: string;
@@ -56,11 +55,11 @@ interface SendSuccess {
 /**
  * Send money page for one wallet. From the grouped Crypto Wallet card
  * (/app/wallet/CRYPTO/send) or a direct crypto code, a dropdown first
- * selects which crypto to send from. Then three choices:
+ * selects which crypto to send from. Then two choices:
  *  - To my other account: convert to another of your wallets or USD
  *    checking at the live rate shown.
- *  - To a Nova Bank customer: by email, or by account number for USD.
- *  - To other banks: bank details form, then a branded transaction slip
+ *  - To other banks: recipient, receiver bank and sender details form,
+ *    then a branded transaction slip
  *    to download or print.
  */
 export default function WalletSend() {
@@ -86,15 +85,13 @@ export default function WalletSend() {
   const [rates, setRates] = useState<RateTable | null>(null);
   const [ratesLoading, setRatesLoading] = useState(false);
 
-  // Nova Bank customer
-  const [recipient, setRecipient] = useState("");
-  const [description, setDescription] = useState("");
-
   // Other banks
-  const [bankName, setBankName] = useState("");
-  const [accountName, setAccountName] = useState("");
+  const [recipientName, setRecipientName] = useState("");
+  const [receiverBank, setReceiverBank] = useState("");
+  const [senderName, setSenderName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [country, setCountry] = useState("");
+  const [description, setDescription] = useState("");
 
   const load = useCallback(
     async (preferredCode?: string) => {
@@ -152,6 +149,30 @@ export default function WalletSend() {
   useEffect(() => {
     if (user) void load();
   }, [user, load]);
+
+  // Prefill sender name from profile full name (editable).
+  useEffect(() => {
+    if (!user) return;
+    const meta =
+      typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name.trim()
+        : "";
+    if (meta) {
+      setSenderName((current) => current || meta);
+      return;
+    }
+    let cancelled = false;
+    void requireSupabase()
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const name = (data as { full_name: string | null } | null)?.full_name?.trim();
+        if (!cancelled && name) setSenderName((current) => current || name);
+      });
+    return () => { cancelled = true; };
+  }, [user]);
 
   useEffect(() => {
     if (wallet && destinations.length > 0) void loadRates();
@@ -298,107 +319,21 @@ export default function WalletSend() {
     }
   }
 
-  async function submitNova() {
-    if (!wallet) return;
-    const value = validateAmount();
-    if (value === null) return;
-    if (!recipient.trim()) {
-      setError(
-        wallet.isUsd
-          ? "Enter the recipient account number."
-          : "Enter the recipient email address.",
-      );
-      return;
-    }
-    if (!wallet.isUsd && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient.trim())) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      const supabase = requireSupabase();
-      let reference = "";
-      let newBalance: number | undefined;
-      if (wallet.isUsd) {
-        if (!wallet.checkingId) throw new Error("Checking account not found.");
-        const { data, error: rpcError } = await supabase.rpc(
-          "transfer_funds",
-          {
-            p_from_account_id: wallet.checkingId,
-            p_to_account_number: recipient.trim(),
-            p_amount: value,
-            p_description: description.trim() || null,
-          },
-        );
-        if (rpcError) throw rpcError;
-        const result = data as {
-          reference?: string;
-          new_balance?: number;
-        } | null;
-        reference = result?.reference ?? "";
-        newBalance = result?.new_balance;
-      } else {
-        const { data, error: rpcError } = await supabase.rpc(
-          "send_wallet_funds",
-          {
-            p_currency: wallet.code,
-            p_recipient_email: recipient.trim(),
-            p_amount: value,
-            p_description: description.trim() || null,
-          },
-        );
-        if (rpcError) throw rpcError;
-        const result = data as {
-          reference?: string;
-          new_balance?: number;
-        } | null;
-        reference = result?.reference ?? "";
-        newBalance = result?.new_balance;
-      }
-      setSuccess({
-        title: "Transfer successful",
-        message: `${formatWalletAmount(wallet.symbol, wallet.decimals, value)} sent from your ${wallet.name} to ${recipient.trim()}. Reference ${reference.slice(0, 8).toUpperCase()}.${
-          newBalance !== undefined
-            ? ` New balance ${formatWalletAmount(wallet.symbol, wallet.decimals, Number(newBalance))}.`
-            : ""
-        }`,
-        reference,
-        slip: {
-          title: "Transfer successful",
-          amountText: formatWalletAmount(wallet.symbol, wallet.decimals, value),
-          rows: [
-            { label: "From", value: `${wallet.name} (${wallet.code})` },
-            { label: "To", value: recipient.trim() },
-            { label: "Bank", value: "Nova Bank" },
-            { label: "Status", value: "Successful" },
-          ],
-          reference,
-          date: new Date(),
-        },
-      });
-      setAmount("");
-      setRecipient("");
-      setDescription("");
-      await load(wallet.code);
-    } catch (err) {
-      setError(friendlyError(err));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   async function submitExternal() {
     if (!wallet) return;
     const value = validateAmount();
     if (value === null) return;
-    if (!bankName.trim()) return setError("Enter the bank name.");
-    if (!accountName.trim()) return setError("Enter the account holder name.");
+    if (!recipientName.trim()) return setError("Enter the recipient name.");
+    if (!receiverBank.trim()) return setError("Enter the receiver bank name.");
+    if (!senderName.trim()) return setError("Enter the sender name.");
     if (!/^[A-Za-z0-9][A-Za-z0-9 -]{3,33}$/.test(accountNumber.trim())) {
       return setError("Enter a valid account number.");
     }
     if (!country.trim()) return setError("Enter the country.");
+    const composedDescription = [
+      `From ${senderName.trim()} to ${recipientName.trim()} (${receiverBank.trim()})`,
+      description.trim(),
+    ].filter(Boolean).join(" - ");
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -408,11 +343,11 @@ export default function WalletSend() {
         {
           p_code: wallet.code,
           p_amount: value,
-          p_bank_name: bankName.trim(),
-          p_account_name: accountName.trim(),
+          p_bank_name: receiverBank.trim(),
+          p_account_name: recipientName.trim(),
           p_account_number: accountNumber.trim(),
           p_country: country.trim(),
-          p_description: description.trim() || null,
+          p_description: composedDescription,
         },
       );
       if (rpcError) throw rpcError;
@@ -423,7 +358,7 @@ export default function WalletSend() {
       const reference = result?.reference ?? "";
       setSuccess({
         title: "Transfer successful",
-        message: `${formatWalletAmount(wallet.symbol, wallet.decimals, value)} sent to ${accountName.trim()} at ${bankName.trim()}, account ${maskAccountNumber(accountNumber.trim())}. Reference ${reference.slice(0, 8).toUpperCase()}.${
+        message: `${formatWalletAmount(wallet.symbol, wallet.decimals, value)} sent from ${senderName.trim()} to ${recipientName.trim()} at ${receiverBank.trim()}, account ${maskAccountNumber(accountNumber.trim())}. Reference ${reference.slice(0, 8).toUpperCase()}.${
           result?.new_balance !== undefined
             ? ` New ${wallet.name} balance ${formatWalletAmount(wallet.symbol, wallet.decimals, Number(result.new_balance))}.`
             : ""
@@ -433,9 +368,10 @@ export default function WalletSend() {
           title: "Transfer successful",
           amountText: formatWalletAmount(wallet.symbol, wallet.decimals, value),
           rows: [
+            { label: "Sender", value: senderName.trim() },
             { label: "From", value: `${wallet.name} (${wallet.code})` },
-            { label: "Recipient", value: accountName.trim() },
-            { label: "Bank", value: bankName.trim() },
+            { label: "Recipient", value: recipientName.trim() },
+            { label: "Receiver bank", value: receiverBank.trim() },
             { label: "Account number", value: maskAccountNumber(accountNumber.trim()) },
             { label: "Country", value: country.trim() },
             { label: "Status", value: "Successful" },
@@ -445,7 +381,10 @@ export default function WalletSend() {
         },
       });
       setAmount("");
+      setRecipientName("");
+      setAccountNumber("");
       setDescription("");
+      // Keep sender name, receiver bank and country for the next send.
       await load(wallet.code);
     } catch (err) {
       setError(friendlyError(err));
@@ -457,9 +396,8 @@ export default function WalletSend() {
   const Icon = wallet ? walletIcon(wallet.icon) : Send;
 
   const modeTabs: { key: SendMode; label: string; icon: typeof Send }[] = [
-    { key: "convert", label: "To my other account", icon: ArrowLeftRight },
-    { key: "nova", label: "Nova Bank customer", icon: Landmark },
-    { key: "external", label: "To other banks", icon: Building2 },
+    { key: "convert", label: "My other account", icon: ArrowLeftRight },
+    { key: "external", label: "Other banks", icon: Building2 },
   ];
 
   return (
@@ -482,8 +420,8 @@ export default function WalletSend() {
           }
           subtitle={
             wallet?.kind === "crypto" || groupMode
-              ? "Select the crypto you want to send from, then convert to your other account, send to a Nova Bank customer, or transfer to another bank."
-              : "Convert to your other account, send to a Nova Bank customer, or transfer to another bank."
+              ? "Select the crypto you want to send from, then convert to your other account or transfer to another bank."
+              : "Convert to your other account or transfer to another bank."
           }
         />
       </div>
@@ -628,7 +566,7 @@ export default function WalletSend() {
           <div
             role="tablist"
             aria-label="Send money options"
-            className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-3"
+            className="mt-6 flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0"
           >
             {modeTabs.map((tab) => {
               const TabIcon = tab.icon;
@@ -640,14 +578,14 @@ export default function WalletSend() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => switchMode(tab.key)}
-                  className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold transition ${
+                  className={`inline-flex min-h-12 shrink-0 flex-row flex-nowrap items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold whitespace-nowrap transition sm:shrink ${
                     active
                       ? "bg-orange-500 text-white shadow-lg shadow-orange-500/25"
                       : "border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                   }`}
                 >
                   <TabIcon className="h-4 w-4 shrink-0" />
-                  {tab.label}
+                  <span className="whitespace-nowrap">{tab.label}</span>
                 </button>
               );
             })}
@@ -781,103 +719,6 @@ export default function WalletSend() {
               </form>
             )}
 
-            {mode === "nova" && (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void submitNova();
-                }}
-              >
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  Send to a Nova Bank customer
-                </h3>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="nova-recipient" className={labelClass}>
-                      {wallet.isUsd
-                        ? "Recipient account number"
-                        : "Recipient email address"}
-                    </label>
-                    <input
-                      id="nova-recipient"
-                      type={wallet.isUsd ? "text" : "email"}
-                      inputMode={wallet.isUsd ? "numeric" : "email"}
-                      autoComplete="off"
-                      placeholder={
-                        wallet.isUsd
-                          ? "10-digit account number"
-                          : "customer@example.com"
-                      }
-                      value={recipient}
-                      onChange={(event) => setRecipient(event.target.value)}
-                      className={inputClass}
-                    />
-                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                      {wallet.isUsd
-                        ? "Sent from your checking account."
-                        : "Use the email they signed up with. It lands in their same wallet instantly."}
-                    </p>
-                  </div>
-                  <div>
-                    <label htmlFor="nova-amount" className={labelClass}>
-                      Amount ({wallet.code})
-                    </label>
-                    <input
-                      id="nova-amount"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      placeholder={
-                        wallet.decimals === 0
-                          ? "0"
-                          : `0.${"0".repeat(wallet.decimals)}`
-                      }
-                      value={amount}
-                      onChange={(event) => setAmount(event.target.value)}
-                      className={inputClass}
-                    />
-                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                      Available{" "}
-                      {formatWalletAmount(wallet.symbol, wallet.decimals, wallet.balance)}
-                    </p>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label htmlFor="nova-description" className={labelClass}>
-                      Description (optional)
-                    </label>
-                    <input
-                      id="nova-description"
-                      type="text"
-                      autoComplete="off"
-                      placeholder="What is this for?"
-                      value={description}
-                      onChange={(event) => setDescription(event.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                </div>
-
-                {error && <ErrorBanner message={error} />}
-
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <button
-                    type="submit"
-                    disabled={submitting || !wallet.ready}
-                    className={primaryButtonClass}
-                  >
-                    {submitting ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
-                    Confirm send
-                  </button>
-                  <Link to="/app/wallet" className={secondaryButtonClass}>
-                    Cancel
-                  </Link>
-                </div>
-              </form>
-            )}
-
             {mode === "external" && (
               <form
                 onSubmit={(event) => {
@@ -894,30 +735,47 @@ export default function WalletSend() {
                 </p>
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="external-bank" className={labelClass}>
-                      Bank name
+                    <label htmlFor="external-recipient-name" className={labelClass}>
+                      Recipient name
                     </label>
                     <input
-                      id="external-bank"
+                      id="external-recipient-name"
                       type="text"
-                      autoComplete="off"
-                      placeholder="For example GTBank"
-                      value={bankName}
-                      onChange={(event) => setBankName(event.target.value)}
+                      autoComplete="name"
+                      required
+                      placeholder="Full name of the recipient"
+                      value={recipientName}
+                      onChange={(event) => setRecipientName(event.target.value)}
                       className={inputClass}
                     />
                   </div>
                   <div>
-                    <label htmlFor="external-account-name" className={labelClass}>
-                      Account holder name
+                    <label htmlFor="external-receiver-bank" className={labelClass}>
+                      Receiver bank name
                     </label>
                     <input
-                      id="external-account-name"
+                      id="external-receiver-bank"
                       type="text"
                       autoComplete="off"
-                      placeholder="Full name on the account"
-                      value={accountName}
-                      onChange={(event) => setAccountName(event.target.value)}
+                      required
+                      placeholder="For example GTBank"
+                      value={receiverBank}
+                      onChange={(event) => setReceiverBank(event.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="external-sender-name" className={labelClass}>
+                      Sender name
+                    </label>
+                    <input
+                      id="external-sender-name"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      placeholder="Your full name"
+                      value={senderName}
+                      onChange={(event) => setSenderName(event.target.value)}
                       className={inputClass}
                     />
                   </div>

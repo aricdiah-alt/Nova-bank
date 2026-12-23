@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeftRight,
   CheckCircle2,
+  Download,
   Loader2,
+  Printer,
   Plus,
   Trash2,
   UserRound,
@@ -11,6 +13,7 @@ import {
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
 import { formatUsd } from "../lib/format";
+import { downloadSlip, maskAccountNumber, printSlip, type SlipData } from "../lib/slip";
 import {
   accountLabel,
   fetchAccounts,
@@ -29,7 +32,7 @@ import {
   secondaryButtonClass,
 } from "../components/banking";
 
-type DestinationMode = "own" | "other";
+type DestinationMode = "own" | "external";
 type Step = "form" | "review" | "success";
 
 interface TransferResult {
@@ -51,6 +54,11 @@ export default function Transfer() {
   const [mode, setMode] = useState<DestinationMode>("own");
   const [toOwnId, setToOwnId] = useState("");
   const [toNumber, setToNumber] = useState("");
+  const [recipientName, setRecipientName] = useState("");
+  const [receiverBank, setReceiverBank] = useState("");
+  const [senderName, setSenderName] = useState("");
+  const [country, setCountry] = useState("");
+  const [slip, setSlip] = useState<SlipData | null>(null);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -100,6 +108,30 @@ export default function Transfer() {
     if (user) void load();
   }, [user, load]);
 
+  // Prefill sender name from profile full name (editable).
+  useEffect(() => {
+    if (!user) return;
+    const meta =
+      typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name.trim()
+        : "";
+    if (meta) {
+      setSenderName((current) => current || meta);
+      return;
+    }
+    let cancelled = false;
+    void requireSupabase()
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const name = (data as { full_name: string | null } | null)?.full_name?.trim();
+        if (!cancelled && name) setSenderName((current) => current || name);
+      });
+    return () => { cancelled = true; };
+  }, [user]);
+
   const fromAccount = useMemo(
     () => accounts.find((a) => a.id === fromId) ?? null,
     [accounts, fromId],
@@ -116,14 +148,18 @@ export default function Transfer() {
     [otherOwnAccounts, toOwnId],
   );
 
+  const checkingAccount = useMemo(
+    () => accounts.find((a) => a.account_type === "checking") ?? null,
+    [accounts],
+  );
+  // Other-bank sends in USD debit the checking account (send_external).
+  const sourceAccount = mode === "external" ? checkingAccount : fromAccount;
   const destinationNumber =
-    mode === "own"
-      ? (toOwnAccount?.account_number ?? "")
-      : toNumber.replace(/[\s-]/g, "");
+    mode === "own" ? (toOwnAccount?.account_number ?? "") : toNumber.trim();
   const destinationLabel =
     mode === "own" && toOwnAccount
       ? accountLabel(toOwnAccount)
-      : `Account ${destinationNumber}`;
+      : `${recipientName.trim()} at ${receiverBank.trim()} (${maskAccountNumber(destinationNumber)})`;
 
   function validate(): number | null {
     if (!fromAccount) {
@@ -134,15 +170,29 @@ export default function Transfer() {
       setFormError("You need another account to transfer between your own accounts.");
       return null;
     }
-    if (mode === "other") {
-      if (!/^\d{6,20}$/.test(destinationNumber)) {
-        setFormError("Enter a valid Nova Bank account number (digits only).");
+    if (mode === "external") {
+      if (!checkingAccount) {
+        setFormError("You need a checking account to send to other banks.");
         return null;
       }
-      if (destinationNumber === fromAccount.account_number) {
-        setFormError(
-          "You cannot transfer to the same account. Choose a different destination.",
-        );
+      if (!recipientName.trim()) {
+        setFormError("Enter the recipient name.");
+        return null;
+      }
+      if (!receiverBank.trim()) {
+        setFormError("Enter the receiver bank name.");
+        return null;
+      }
+      if (!senderName.trim()) {
+        setFormError("Enter the sender name.");
+        return null;
+      }
+      if (!/^[A-Za-z0-9][A-Za-z0-9 -]{3,33}$/.test(destinationNumber)) {
+        setFormError("Enter a valid account number.");
+        return null;
+      }
+      if (!country.trim()) {
+        setFormError("Enter the country.");
         return null;
       }
     }
@@ -151,9 +201,10 @@ export default function Transfer() {
       setFormError("Enter a valid amount, for example 100 or 100.50.");
       return null;
     }
-    if (value > Number(fromAccount.balance)) {
+    const balanceAccount = sourceAccount ?? fromAccount;
+    if (value > Number(balanceAccount.balance)) {
       setFormError(
-        `Insufficient funds. Your ${fromAccount.account_type} balance is ${formatUsd(Number(fromAccount.balance))}.`,
+        `Insufficient funds. Your ${balanceAccount.account_type} balance is ${formatUsd(Number(balanceAccount.balance))}.`,
       );
       return null;
     }
@@ -174,19 +225,69 @@ export default function Transfer() {
     setSubmitting(true);
     setFormError(null);
     try {
-      const { data, error: rpcError } = await requireSupabase().rpc(
-        "transfer_funds",
-        {
-          p_from_account_id: fromAccount.id,
-          p_to_account_number: destinationNumber,
-          p_amount: value,
-          p_description: description.trim() || null,
-        },
-      );
-      if (rpcError) throw rpcError;
-      setResult((data as TransferResult | null) ?? {});
-      setSentAmount(value);
-      setSentTo(destinationLabel);
+      if (mode === "external") {
+        const composedDescription = [
+          `From ${senderName.trim()} to ${recipientName.trim()} (${receiverBank.trim()})`,
+          description.trim(),
+        ]
+          .filter(Boolean)
+          .join(" - ");
+        const { data, error: rpcError } = await requireSupabase().rpc(
+          "send_external",
+          {
+            p_code: "USD",
+            p_amount: value,
+            p_bank_name: receiverBank.trim(),
+            p_account_name: recipientName.trim(),
+            p_account_number: destinationNumber,
+            p_country: country.trim(),
+            p_description: composedDescription,
+          },
+        );
+        if (rpcError) throw rpcError;
+        const extResult = (data as TransferResult | null) ?? {};
+        setResult(extResult);
+        setSentAmount(value);
+        setSentTo(destinationLabel);
+        setSlip({
+          title: "Transfer successful",
+          amountText: formatUsd(value),
+          rows: [
+            { label: "Sender", value: senderName.trim() },
+            {
+              label: "From",
+              value: checkingAccount
+                ? accountLabel(checkingAccount)
+                : "Checking account (USD)",
+            },
+            { label: "Recipient", value: recipientName.trim() },
+            { label: "Receiver bank", value: receiverBank.trim() },
+            {
+              label: "Account number",
+              value: maskAccountNumber(destinationNumber),
+            },
+            { label: "Country", value: country.trim() },
+            { label: "Status", value: "Successful" },
+          ],
+          reference: extResult.reference ?? "",
+          date: new Date(),
+        });
+      } else {
+        const { data, error: rpcError } = await requireSupabase().rpc(
+          "transfer_funds",
+          {
+            p_from_account_id: fromAccount.id,
+            p_to_account_number: destinationNumber,
+            p_amount: value,
+            p_description: description.trim() || null,
+          },
+        );
+        if (rpcError) throw rpcError;
+        setResult((data as TransferResult | null) ?? {});
+        setSentAmount(value);
+        setSentTo(destinationLabel);
+        setSlip(null);
+      }
       setStep("success");
       // Refresh balances in the background for the next transfer.
       void fetchAccounts().then(setAccounts).catch(() => undefined);
@@ -203,28 +304,32 @@ export default function Transfer() {
     setAmount("");
     setDescription("");
     setToNumber("");
+    setRecipientName("");
+    // Keep sender name, receiver bank and country for the next transfer.
+    setSlip(null);
     setResult(null);
     setFormError(null);
   }
 
   function fillBeneficiary(beneficiary: Beneficiary) {
-    setMode("other");
+    setMode("external");
     setToNumber(beneficiary.account_number);
+    setRecipientName(beneficiary.nickname);
     setFormError(null);
     setBeneficiaryNotice(
-      `${beneficiary.nickname} selected. Enter an amount to continue.`,
+      `${beneficiary.nickname} selected. Enter the receiver bank, country and amount to continue.`,
     );
   }
 
   async function addBeneficiary() {
     const nickname = newNickname.trim();
-    const number = newNumber.replace(/[\s-]/g, "");
+    const number = newNumber.trim();
     if (!nickname) {
       setBeneficiaryError("Give this beneficiary a name.");
       return;
     }
-    if (!/^\d{6,20}$/.test(number)) {
-      setBeneficiaryError("Enter a valid account number (digits only).");
+    if (!/^[A-Za-z0-9][A-Za-z0-9 -]{3,33}$/.test(number)) {
+      setBeneficiaryError("Enter a valid account number.");
       return;
     }
     if (!user) return;
@@ -280,7 +385,7 @@ export default function Transfer() {
       <div>
         <PageHeader
           title="Transfer"
-          subtitle="Move money between your accounts or to another Nova Bank customer."
+          subtitle="Move money between your accounts or send to other banks."
         />
         <SkeletonRows rows={2} />
       </div>
@@ -291,7 +396,7 @@ export default function Transfer() {
     <div>
       <PageHeader
         title="Transfer"
-        subtitle="Move money between your accounts or to another Nova Bank customer."
+        subtitle="Move money between your accounts or send to other banks."
       />
 
       {error && <ErrorBanner message={error} onRetry={() => void load()} />}
@@ -303,7 +408,7 @@ export default function Transfer() {
         <section className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 text-center shadow-sm sm:p-9">
           <CheckCircle2 className="mx-auto h-14 w-14 text-teal-600 dark:text-teal-300" />
           <h2 className="mt-4 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-            Transfer complete
+            {slip ? "Transfer successful" : "Transfer complete"}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
             You sent {formatUsd(sentAmount)} to {sentTo}.
@@ -314,6 +419,16 @@ export default function Transfer() {
             <p className="mt-3 text-xs break-all text-slate-400 dark:text-slate-500">
               Reference {result.reference}
             </p>
+          )}
+          {slip && (
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={() => downloadSlip(slip)} className={primaryButtonClass}>
+                <Download className="h-4 w-4" /> Download transaction slip
+              </button>
+              <button type="button" onClick={() => printSlip(slip)} className={secondaryButtonClass}>
+                <Printer className="h-4 w-4" /> Print slip
+              </button>
+            </div>
           )}
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={resetForm} className={primaryButtonClass}>
@@ -350,11 +465,13 @@ export default function Transfer() {
                     </option>
                   ))}
                 </select>
-                {fromAccount && (
+                {sourceAccount && (
                   <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    Available balance {formatUsd(Number(fromAccount.balance))}
-                    {fromAccount.status !== "active" &&
-                      ` · This account is ${fromAccount.status}`}
+                    {mode === "external"
+                      ? `Other bank sends debit your checking account. Available balance ${formatUsd(Number(sourceAccount.balance))}`
+                      : `Available balance ${formatUsd(Number(sourceAccount.balance))}`}
+                    {sourceAccount.status !== "active" &&
+                      ` · This account is ${sourceAccount.status}`}
                   </p>
                 )}
 
@@ -366,7 +483,7 @@ export default function Transfer() {
                       role="radio"
                       aria-checked={mode === "own"}
                       onClick={() => setMode("own")}
-                      className={`min-h-12 rounded-full px-4 py-3 text-sm font-bold shadow-sm transition ${
+                      className={`inline-flex min-h-12 flex-row flex-nowrap items-center justify-center gap-2 rounded-full px-3 py-3 text-sm font-bold whitespace-nowrap shadow-sm transition sm:px-4 ${
                         mode === "own"
                           ? "nova-gradient text-white shadow-violet-600/25"
                           : "border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
@@ -377,15 +494,15 @@ export default function Transfer() {
                     <button
                       type="button"
                       role="radio"
-                      aria-checked={mode === "other"}
-                      onClick={() => setMode("other")}
-                      className={`min-h-12 rounded-full px-4 py-3 text-sm font-bold shadow-sm transition ${
-                        mode === "other"
+                      aria-checked={mode === "external"}
+                      onClick={() => setMode("external")}
+                      className={`inline-flex min-h-12 flex-row flex-nowrap items-center justify-center gap-2 rounded-full px-3 py-3 text-sm font-bold whitespace-nowrap shadow-sm transition sm:px-4 ${
+                        mode === "external"
                           ? "nova-gradient text-white shadow-violet-600/25"
                           : "border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                       }`}
                     >
-                      Another customer
+                      Other banks
                     </button>
                   </div>
                 </fieldset>
@@ -397,8 +514,8 @@ export default function Transfer() {
                     </label>
                     {otherOwnAccounts.length === 0 ? (
                       <p className="rounded-2xl bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                        No other account available. Choose "Another customer"
-                        to send by account number.
+                        No other account available. Choose "Other banks" to
+                        send to another bank account.
                       </p>
                     ) : (
                       <select
@@ -417,13 +534,59 @@ export default function Transfer() {
                     )}
                   </div>
                 ) : (
-                  <div className="mt-5">
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="recipient-name" className={labelClass}>
+                        Recipient name
+                      </label>
+                      <input
+                        id="recipient-name"
+                        type="text"
+                        autoComplete="name"
+                        required
+                        placeholder="Full name of the recipient"
+                        value={recipientName}
+                        onChange={(e) => setRecipientName(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="receiver-bank" className={labelClass}>
+                        Receiver bank name
+                      </label>
+                      <input
+                        id="receiver-bank"
+                        type="text"
+                        autoComplete="off"
+                        required
+                        placeholder="Receiver bank name"
+                        value={receiverBank}
+                        onChange={(e) => setReceiverBank(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="sender-name" className={labelClass}>
+                        Sender name
+                      </label>
+                      <input
+                        id="sender-name"
+                        type="text"
+                        autoComplete="name"
+                        required
+                        placeholder="Your full name"
+                        value={senderName}
+                        onChange={(e) => setSenderName(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
                     <label htmlFor="to-account-number" className={labelClass}>
-                      Recipient account number
+                      Account number
                     </label>
                     <input
                       id="to-account-number"
-                      inputMode="numeric"
+                      type="text"
                       autoComplete="off"
                       placeholder="Enter account number"
                       value={toNumber}
@@ -431,8 +594,25 @@ export default function Transfer() {
                       className={inputClass}
                     />
                     <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                      Or tap a saved beneficiary on this page to fill this in.
+                      Sent from your checking account. Or tap a saved
+                      beneficiary on this page to fill this in.
                     </p>
+                    </div>
+                    <div>
+                      <label htmlFor="receiver-country" className={labelClass}>
+                        Country
+                      </label>
+                      <input
+                        id="receiver-country"
+                        type="text"
+                        autoComplete="country-name"
+                        required
+                        placeholder="Country"
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -485,7 +665,7 @@ export default function Transfer() {
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="font-semibold text-slate-500 dark:text-slate-400">From</dt>
                     <dd className="font-bold text-slate-900 dark:text-slate-100">
-                      {fromAccount ? accountLabel(fromAccount) : ""}
+                      {sourceAccount ? accountLabel(sourceAccount) : ""}
                     </dd>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2">
@@ -494,6 +674,26 @@ export default function Transfer() {
                       {destinationLabel}
                     </dd>
                   </div>
+                  {mode === "external" && (
+                    <>
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <dt className="font-semibold text-slate-500 dark:text-slate-400">Recipient</dt>
+                        <dd className="font-bold text-slate-900 dark:text-slate-100">{recipientName.trim()}</dd>
+                      </div>
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <dt className="font-semibold text-slate-500 dark:text-slate-400">Receiver bank</dt>
+                        <dd className="font-bold text-slate-900 dark:text-slate-100">{receiverBank.trim()}</dd>
+                      </div>
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <dt className="font-semibold text-slate-500 dark:text-slate-400">Sender</dt>
+                        <dd className="font-bold text-slate-900 dark:text-slate-100">{senderName.trim()}</dd>
+                      </div>
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <dt className="font-semibold text-slate-500 dark:text-slate-400">Country</dt>
+                        <dd className="font-bold text-slate-900 dark:text-slate-100">{country.trim()}</dd>
+                      </div>
+                    </>
+                  )}
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="font-semibold text-slate-500 dark:text-slate-400">Amount</dt>
                     <dd className="text-base font-extrabold text-slate-900 dark:text-slate-100">
@@ -510,14 +710,14 @@ export default function Transfer() {
                       </dd>
                     </div>
                   )}
-                  {fromAccount && (
+                  {sourceAccount && (
                     <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 dark:border-slate-800 pt-3">
                       <dt className="font-semibold text-slate-500 dark:text-slate-400">
                         Balance after
                       </dt>
                       <dd className="font-bold text-slate-900 dark:text-slate-100">
                         {formatUsd(
-                          Number(fromAccount.balance) -
+                          Number(sourceAccount.balance) -
                             (parseAmount(amount) ?? 0),
                         )}
                       </dd>
@@ -600,7 +800,7 @@ export default function Transfer() {
                 </label>
                 <input
                   id="beneficiary-number"
-                  inputMode="numeric"
+                  type="text"
                   autoComplete="off"
                   placeholder="Enter account number"
                   value={newNumber}
