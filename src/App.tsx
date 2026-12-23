@@ -5,6 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Accounts from "./pages/Accounts";
 import AdminWalletSetup from "./pages/AdminWalletSetup";
 import WalletAdd from "./pages/WalletAdd";
+import DepositPending from "./pages/DepositPending";
 import WalletSend from "./pages/WalletSend";
 import ActionSettings from "./pages/ActionSettings";
 import AddFund from "./pages/AddFund";
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/app" element={<AppShell />}>
           <Route index element={<Dashboard />} />
           <Route path="wallet" element={<Accounts />} />
+          <Route path="wallet/deposit-pending" element={<DepositPending />} />
           <Route path="wallet/:code/add" element={<WalletAdd />} />
           <Route path="wallet/:code/send" element={<WalletSend />} />
           <Route path="accounts" element={<Accounts />} />

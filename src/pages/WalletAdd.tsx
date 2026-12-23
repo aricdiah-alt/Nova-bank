@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  Check,
-  Clock,
-  Copy,
-  Loader2,
-  Plus,
-} from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Check, Copy, Loader2, Plus } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
 import { formatWalletAmount } from "../lib/format";
@@ -25,7 +18,6 @@ import {
   ErrorBanner,
   PageHeader,
   SkeletonRows,
-  SuccessBanner,
   inputClass,
   labelClass,
   primaryButtonClass,
@@ -47,6 +39,7 @@ import {
  */
 export default function WalletAdd() {
   const { code = "" } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const groupMode = code.toUpperCase() === CRYPTO_GROUP_CODE;
   const [wallet, setWallet] = useState<WalletContext | null>(null);
@@ -58,11 +51,6 @@ export default function WalletAdd() {
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [pending, setPending] = useState<{
-    amount: number;
-    reference: string;
-  } | null>(null);
   const [copied, setCopied] = useState(false);
   const [requests, setRequests] = useState<DepositRequest[]>([]);
 
@@ -128,8 +116,6 @@ export default function WalletAdd() {
     setWallet(next);
     setAmount("");
     setError(null);
-    setSuccess(null);
-    setPending(null);
     setCopied(false);
     setRequests([]);
   }
@@ -164,8 +150,6 @@ export default function WalletAdd() {
     }
     setSubmitting(true);
     setError(null);
-    setSuccess(null);
-    setPending(null);
     try {
       const supabase = requireSupabase();
       if (wallet.kind === "crypto") {
@@ -175,9 +159,16 @@ export default function WalletAdd() {
         );
         if (rpcError) throw rpcError;
         const result = data as { reference?: string } | null;
-        setPending({ amount: value, reference: result?.reference ?? "" });
-        setAmount("");
-        await loadRequests();
+        navigate("/app/wallet/deposit-pending", {
+          state: {
+            walletName: wallet.name,
+            walletCode: wallet.code,
+            network: wallet.network,
+            amount: formatWalletAmount(wallet.symbol, wallet.decimals, value),
+            reference: result?.reference ?? "",
+          },
+        });
+        return;
       } else if (wallet.isUsd) {
         if (!wallet.checkingId) throw new Error("Checking account not found.");
         const { data, error: rpcError } = await supabase.rpc(
@@ -189,34 +180,34 @@ export default function WalletAdd() {
           },
         );
         if (rpcError) throw rpcError;
-        const newBalance = (data as { new_balance?: number } | null)
-          ?.new_balance;
-        setSuccess(
-          `${formatWalletAmount(wallet.symbol, wallet.decimals, value)} added to your ${wallet.name}.${
-            newBalance !== undefined
-              ? ` New balance ${formatWalletAmount(wallet.symbol, wallet.decimals, Number(newBalance))}.`
-              : ""
-          }`,
-        );
-        setAmount("");
-        await load();
+        const result = data as { reference?: string } | null;
+        navigate("/app/wallet/deposit-pending", {
+          state: {
+            walletName: wallet.name,
+            walletCode: wallet.code,
+            network: wallet.network,
+            amount: formatWalletAmount(wallet.symbol, wallet.decimals, value),
+            reference: result?.reference ?? "",
+          },
+        });
+        return;
       } else {
         const { data, error: rpcError } = await supabase.rpc(
           "add_wallet_funds",
           { p_currency: wallet.code, p_amount: value },
         );
         if (rpcError) throw rpcError;
-        const newBalance = (data as { new_balance?: number } | null)
-          ?.new_balance;
-        setSuccess(
-          `${formatWalletAmount(wallet.symbol, wallet.decimals, value)} added to your ${wallet.name}.${
-            newBalance !== undefined
-              ? ` New balance ${formatWalletAmount(wallet.symbol, wallet.decimals, Number(newBalance))}.`
-              : ""
-          }`,
-        );
-        setAmount("");
-        await load();
+        const result = data as { reference?: string } | null;
+        navigate("/app/wallet/deposit-pending", {
+          state: {
+            walletName: wallet.name,
+            walletCode: wallet.code,
+            network: wallet.network,
+            amount: formatWalletAmount(wallet.symbol, wallet.decimals, value),
+            reference: result?.reference ?? "",
+          },
+        });
+        return;
       }
     } catch (err) {
       setError(friendlyError(err));
@@ -349,32 +340,6 @@ export default function WalletAdd() {
               )}
             </div>
           </article>
-
-          {success && <SuccessBanner>{success}</SuccessBanner>}
-
-          {pending && (
-            <div
-              role="status"
-              className="mt-5 flex gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900 dark:bg-amber-950/60"
-            >
-              <Clock className="mt-0.5 h-6 w-6 shrink-0 text-amber-600 dark:text-amber-300" />
-              <div>
-                <p className="font-extrabold text-amber-900 dark:text-amber-100">
-                  Your payment is pending, waiting for approval. This
-                  usually takes a few minutes.
-                </p>
-                <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">
-                  {formatWalletAmount(wallet.symbol, wallet.decimals, pending.amount)}{" "}
-                  will be credited to your {wallet.name} once Nova Bank
-                  admin approves it.
-                  {pending.reference
-                    ? ` Reference ${pending.reference.slice(0, 8).toUpperCase()}.`
-                    : ""}{" "}
-                  You will get a notification either way.
-                </p>
-              </div>
-            </div>
-          )}
 
           <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
             {isCrypto && (
