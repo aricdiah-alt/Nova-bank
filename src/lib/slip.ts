@@ -247,15 +247,15 @@ export function computeSlipLayout(data: SlipData, measure: Measure): SlipLayout 
   dividers.push(y);
   y += 30;
 
-  // Footer disclosure, wrapped, with clear bottom padding.
-  const footerFont = font(400, 23);
+  // Footer disclosure, wrapped, small and faint, with clear bottom padding.
+  const footerFont = font(400, 20);
   for (const sentence of [
     "Nova Bank is a digital banking demonstration platform.",
     "Balances are simulated and no real funds are held or moved.",
   ]) {
     for (const line of wrapText(sentence, CONTENT_WIDTH, footerFont, measure)) {
-      addLine(line, y, 23, footerFont, "#94a3b8");
-      y += 32;
+      addLine(line, y, 20, footerFont, "rgba(100, 116, 139, 0.45)");
+      y += 28;
     }
   }
   y += 40;
