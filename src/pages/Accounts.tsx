@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Bitcoin,
   Check,
   Copy,
   DollarSign,
@@ -185,6 +186,17 @@ export default function Accounts() {
     return wallets[currency]?.wallet_ref ?? null;
   }
 
+  // Fiat types keep their own cards. Every crypto type admin has set
+  // up (BTC, USDT TRC20, USDT BEP20 and so on) is grouped under one
+  // Crypto Wallet card; the customer picks the exact crypto from a
+  // dropdown on the Add money and Send money pages.
+  const fiatTypes = walletTypes.filter(
+    (type) => walletKind(type) !== "crypto",
+  );
+  const cryptoTypes = walletTypes.filter(
+    (type) => walletKind(type) === "crypto",
+  );
+
   return (
     <div>
       <PageHeader
@@ -200,7 +212,7 @@ export default function Accounts() {
         <>
           {/* Wallet cards */}
           <div className="mt-7 grid items-start gap-5 md:grid-cols-2">
-            {[USD_CARD, ...walletTypes.map(configFromType)].map((config) => {
+            {[USD_CARD, ...fiatTypes.map(configFromType)].map((config) => {
               const Icon = config.icon;
               const isUsd = config.currency === "USD";
               const ready = isUsd || walletsReady;
@@ -306,6 +318,94 @@ export default function Accounts() {
                 </article>
               );
             })}
+
+            {/* One grouped Crypto Wallet card for every crypto type
+                admin has set up. Add money and Send money open pages
+                with a dropdown to select the exact crypto. */}
+            <article
+              className={`min-w-0 overflow-hidden rounded-3xl text-white shadow-lg ${walletGradientClass("orange")}`}
+            >
+              <div className="p-6 sm:p-7">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
+                      <Bitcoin className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-bold">
+                        Crypto Wallet
+                      </h2>
+                      <p className="text-sm text-white/75">
+                        {cryptoTypes.length === 0
+                          ? "No crypto set up yet"
+                          : cryptoTypes.length === 1
+                            ? "1 crypto available"
+                            : `${cryptoTypes.length} cryptos available`}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold ring-1 ring-white/30">
+                    Crypto
+                  </span>
+                </div>
+
+                {cryptoTypes.length === 0 ? (
+                  <p className="mt-5 text-sm text-white/85">
+                    Nova Bank admin has not set up any crypto yet. Once a
+                    crypto like BTC or USDT is added, it will appear here.
+                  </p>
+                ) : (
+                  <ul className="mt-5 space-y-2">
+                    {cryptoTypes.map((type) => (
+                      <li
+                        key={type.code}
+                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-black/25 px-4 py-2.5 ring-1 ring-white/20"
+                      >
+                        <span className="min-w-0 text-sm font-bold">
+                          {type.name}
+                          <span className="font-semibold text-white/70">
+                            {" "}
+                            · {type.code}
+                            {type.network ? ` · ${type.network}` : ""}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-sm font-extrabold">
+                          {formatWalletAmount(
+                            type.symbol,
+                            type.decimals,
+                            walletsReady ? walletBalance(type.code) : 0,
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!walletsReady && cryptoTypes.length > 0 && (
+                  <p className="mt-3 text-sm text-white/85">
+                    This wallet is being set up. Please check back soon.
+                  </p>
+                )}
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <Link
+                    to="/app/wallet/CRYPTO/add"
+                    aria-label="Add money to Crypto Wallet"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-bold text-slate-900 shadow transition hover:bg-white/90"
+                  >
+                    <Plus className="h-4 w-4 shrink-0" />
+                    Add money
+                  </Link>
+                  <Link
+                    to="/app/wallet/CRYPTO/send"
+                    aria-label="Send money from Crypto Wallet"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/40 transition hover:bg-white/20"
+                  >
+                    <Send className="h-4 w-4 shrink-0" />
+                    Send money
+                  </Link>
+                </div>
+              </div>
+            </article>
           </div>
 
           {/* Wallet activity for admin-managed wallet types */}

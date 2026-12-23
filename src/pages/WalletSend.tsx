@@ -17,10 +17,13 @@ import { requireSupabase } from "../lib/supabase";
 import { formatUsd, formatWalletAmount } from "../lib/format";
 import { friendlyError, parseWalletAmount } from "../lib/banking";
 import {
+  CRYPTO_GROUP_CODE,
   allWalletContexts,
+  cryptoWalletContexts,
   loadWalletData,
   walletContext,
   type WalletContext,
+  type WalletData,
 } from "../lib/walletData";
 import { walletGradientClass, walletIcon } from "../lib/wallets";
 import {
@@ -51,7 +54,9 @@ interface SendSuccess {
 }
 
 /**
- * Send money page for one wallet, with three choices:
+ * Send money page for one wallet. From the grouped Crypto Wallet card
+ * (/app/wallet/CRYPTO/send) or a direct crypto code, a dropdown first
+ * selects which crypto to send from. Then three choices:
  *  - To my other account: convert to another of your wallets or USD
  *    checking at the live rate shown.
  *  - To a Nova Bank customer: by email, or by account number for USD.
@@ -61,7 +66,10 @@ interface SendSuccess {
 export default function WalletSend() {
   const { code = "" } = useParams();
   const { user } = useAuth();
+  const groupMode = code.toUpperCase() === CRYPTO_GROUP_CODE;
   const [wallet, setWallet] = useState<WalletContext | null>(null);
+  const [cryptoOptions, setCryptoOptions] = useState<WalletContext[]>([]);
+  const [walletData, setWalletData] = useState<WalletData | null>(null);
   const [destinations, setDestinations] = useState<WalletContext[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -88,45 +96,58 @@ export default function WalletSend() {
   const [accountNumber, setAccountNumber] = useState("");
   const [country, setCountry] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const data = await loadWalletData();
-      const context = walletContext(data, code);
-      if (!context) {
-        setNotFound(true);
-        setWallet(null);
-        setDestinations([]);
-      } else {
-        setNotFound(false);
-        setWallet(context);
-        const others = allWalletContexts(data).filter(
-          (item) => item.code !== context.code,
-        );
-        setDestinations(others);
-        setDestCode((current) =>
-          others.some((item) => item.code === current)
-            ? current
-            : (others[0]?.code ?? ""),
-        );
+  const load = useCallback(
+    async (preferredCode?: string) => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const data = await loadWalletData();
+        setWalletData(data);
+        const cryptos = cryptoWalletContexts(data);
+        setCryptoOptions(cryptos);
+        const context = preferredCode
+          ? walletContext(data, preferredCode)
+          : groupMode
+            ? (cryptos[0] ?? null)
+            : walletContext(data, code);
+        if (!context) {
+          setNotFound(!groupMode);
+          setWallet(null);
+          setDestinations([]);
+        } else {
+          setNotFound(false);
+          setWallet(context);
+          const others = allWalletContexts(data).filter(
+            (item) => item.code !== context.code,
+          );
+          setDestinations(others);
+          setDestCode((current) =>
+            others.some((item) => item.code === current)
+              ? current
+              : (others[0]?.code ?? ""),
+          );
+        }
+      } catch (err) {
+        setLoadError(friendlyError(err));
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setLoadError(friendlyError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [code]);
+    },
+    [code, groupMode],
+  );
 
   const loadRates = useCallback(async () => {
     setRatesLoading(true);
     try {
-      const codes = [code, ...destinations.map((item) => item.code)];
+      const codes = [
+        wallet?.code ?? code,
+        ...destinations.map((item) => item.code),
+      ];
       setRates(await fetchRates(codes));
     } finally {
       setRatesLoading(false);
     }
-  }, [code, destinations]);
+  }, [code, destinations, wallet?.code]);
 
   useEffect(() => {
     if (user) void load();
@@ -161,11 +182,30 @@ export default function WalletSend() {
 
   const usdValue =
     parsedAmount !== null && rates
-      ? parsedAmount * (rates.usdPerUnit[baseCode(code)] ?? 0)
+      ? parsedAmount * (rates.usdPerUnit[baseCode(wallet?.code ?? code)] ?? 0)
       : null;
 
   function switchMode(next: SendMode) {
     setMode(next);
+    setError(null);
+    setSuccess(null);
+  }
+
+  /** Switch which crypto to send from; all three tabs follow it. */
+  function selectCryptoSource(nextCode: string) {
+    const next = cryptoOptions.find((option) => option.code === nextCode);
+    if (!next || !walletData) return;
+    setWallet(next);
+    const others = allWalletContexts(walletData).filter(
+      (item) => item.code !== next.code,
+    );
+    setDestinations(others);
+    setDestCode((current) =>
+      others.some((item) => item.code === current)
+        ? current
+        : (others[0]?.code ?? ""),
+    );
+    setAmount("");
     setError(null);
     setSuccess(null);
   }
@@ -250,7 +290,7 @@ export default function WalletSend() {
         },
       });
       setAmount("");
-      await load();
+      await load(wallet.code);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -341,7 +381,7 @@ export default function WalletSend() {
       setAmount("");
       setRecipient("");
       setDescription("");
-      await load();
+      await load(wallet.code);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -406,7 +446,7 @@ export default function WalletSend() {
       });
       setAmount("");
       setDescription("");
-      await load();
+      await load(wallet.code);
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -433,8 +473,18 @@ export default function WalletSend() {
 
       <div className="mt-2">
         <PageHeader
-          title={wallet ? `Send money from ${wallet.name}` : "Send money"}
-          subtitle="Convert to your other account, send to a Nova Bank customer, or transfer to another bank."
+          title={
+            wallet?.kind === "crypto" || groupMode
+              ? "Send money from Crypto Wallet"
+              : wallet
+                ? `Send money from ${wallet.name}`
+                : "Send money"
+          }
+          subtitle={
+            wallet?.kind === "crypto" || groupMode
+              ? "Select the crypto you want to send from, then convert to your other account, send to a Nova Bank customer, or transfer to another bank."
+              : "Convert to your other account, send to a Nova Bank customer, or transfer to another bank."
+          }
         />
       </div>
 
@@ -445,11 +495,14 @@ export default function WalletSend() {
       ) : notFound || !wallet ? (
         <div className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <p className="font-bold text-slate-900 dark:text-slate-100">
-            This wallet is not available
+            {groupMode
+              ? "No crypto set up yet"
+              : "This wallet is not available"}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
-            It may have been switched off by Nova Bank admin. Choose another
-            wallet from All wallet.
+            {groupMode
+              ? "Nova Bank admin has not set up any crypto yet. Once a crypto like BTC or USDT is added, you can select it here and send from it."
+              : "It may have been switched off by Nova Bank admin. Choose another wallet from All wallet."}
           </p>
           <Link to="/app/wallet" className={`${secondaryButtonClass} mt-5`}>
             Back to All wallet
@@ -457,6 +510,40 @@ export default function WalletSend() {
         </div>
       ) : (
         <>
+          {wallet.kind === "crypto" && (
+            <section className="mt-7 rounded-3xl border-2 border-orange-200 bg-orange-50 p-6 shadow-sm sm:p-7 dark:border-orange-900 dark:bg-orange-950/40">
+              <label
+                htmlFor="select-crypto-source"
+                className="text-base font-extrabold text-slate-900 dark:text-slate-100"
+              >
+                Select crypto to send from
+              </label>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                Choose which of your cryptos this send comes from. Your
+                balance for each one is shown in the list.
+              </p>
+              <select
+                id="select-crypto-source"
+                aria-label="Select crypto to send from"
+                className={`${inputClass} mt-4 min-h-12 text-base font-bold`}
+                value={wallet.code}
+                onChange={(event) => selectCryptoSource(event.target.value)}
+              >
+                {cryptoOptions.map((option) => (
+                  <option key={option.code} value={option.code}>
+                    {option.name} ({option.code}
+                    {option.network ? ` · ${option.network}` : ""}) ·{" "}
+                    {formatWalletAmount(
+                      option.symbol,
+                      option.decimals,
+                      option.ready ? option.balance : 0,
+                    )}
+                  </option>
+                ))}
+              </select>
+            </section>
+          )}
+
           <article
             className={`mt-7 overflow-hidden rounded-3xl text-white shadow-lg ${walletGradientClass(wallet.gradient)}`}
           >

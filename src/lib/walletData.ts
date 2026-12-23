@@ -156,6 +156,23 @@ export function walletContext(
   return contextFromType(type, data.wallets[upper], data.walletsReady);
 }
 
+/**
+ * Route code for the grouped Crypto Wallet. All active crypto types
+ * admin has set up (BTC, USDT TRC20, USDT BEP20 and so on) live under
+ * one Crypto Wallet card; the Add and Send pages use this code and let
+ * the customer pick the exact crypto from a dropdown.
+ */
+export const CRYPTO_GROUP_CODE = "CRYPTO";
+
+/** Every active crypto wallet type admin has set up, with balances. */
+export function cryptoWalletContexts(data: WalletData): WalletContext[] {
+  return data.types
+    .filter((type) => walletKind(type) === "crypto")
+    .map((type) =>
+      contextFromType(type, data.wallets[type.code], data.walletsReady),
+    );
+}
+
 /** Every wallet the customer can pick: USD first, then active types. */
 export function allWalletContexts(data: WalletData): WalletContext[] {
   const usd = walletContext(data, "USD");

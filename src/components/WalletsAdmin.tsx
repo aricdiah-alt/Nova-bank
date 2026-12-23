@@ -407,7 +407,11 @@ export default function WalletsAdmin() {
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Wallet types shown on every customer All wallet page, after the
             default USD wallet. Add a wallet here and it appears on user
-            dashboards. Deactivate to hide it and keep balances, or delete
+            dashboards. Every crypto you set up, for example BTC, USDT
+            TRC20 or USDT BEP20 with its own deposit address, appears in
+            the customer Crypto Wallet dropdown on Add money and Send
+            money, showing the address you set for the crypto they
+            select. Deactivate to hide it and keep balances, or delete
             to remove it and its balances everywhere.
           </p>
         </div>

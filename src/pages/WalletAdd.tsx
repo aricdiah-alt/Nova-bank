@@ -13,6 +13,8 @@ import { requireSupabase } from "../lib/supabase";
 import { formatWalletAmount } from "../lib/format";
 import { formatTxDateTime, friendlyError, parseWalletAmount } from "../lib/banking";
 import {
+  CRYPTO_GROUP_CODE,
+  cryptoWalletContexts,
   loadWalletData,
   walletContext,
   type WalletContext,
@@ -33,17 +35,22 @@ import {
 /**
  * Add money page for one wallet.
  *
- * Crypto wallets: the customer copies the deposit address the admin set
- * for that wallet and network, sends their crypto, enters the amount
- * and submits. That creates a pending deposit request and the balance
- * is only credited when an admin approves it.
+ * Crypto: reached from the grouped Crypto Wallet card
+ * (/app/wallet/CRYPTO/add) or a direct crypto code. A dropdown box
+ * lists every crypto admin has set up (BTC, USDT TRC20, USDT BEP20
+ * and so on); whichever the customer selects, the deposit address
+ * admin set for that crypto is shown to copy. They send their crypto,
+ * enter the amount and submit, creating a pending deposit request
+ * that only credits the balance when an admin approves it.
  *
  * Fiat wallets and USD: instant credit, as before.
  */
 export default function WalletAdd() {
   const { code = "" } = useParams();
   const { user } = useAuth();
+  const groupMode = code.toUpperCase() === CRYPTO_GROUP_CODE;
   const [wallet, setWallet] = useState<WalletContext | null>(null);
+  const [cryptoOptions, setCryptoOptions] = useState<WalletContext[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -64,9 +71,14 @@ export default function WalletAdd() {
     setLoadError(null);
     try {
       const data = await loadWalletData();
-      const context = walletContext(data, code);
+      const cryptos = cryptoWalletContexts(data);
+      setCryptoOptions(cryptos);
+      const context = groupMode
+        ? (cryptos[0] ?? null)
+        : walletContext(data, code);
       if (!context) {
-        setNotFound(true);
+        // Group mode with no crypto set up gets its own empty state.
+        setNotFound(!groupMode);
         setWallet(null);
       } else {
         setNotFound(false);
@@ -77,32 +89,50 @@ export default function WalletAdd() {
     } finally {
       setLoading(false);
     }
-  }, [code]);
+  }, [code, groupMode]);
 
-  const loadRequests = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { data, error: queryError } = await requireSupabase()
-        .from("deposit_requests")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("currency", code.toUpperCase())
-        .order("created_at", { ascending: false })
-        .limit(5);
-      if (queryError) throw queryError;
-      setRequests((data as DepositRequest[] | null) ?? []);
-    } catch {
-      // Table not set up yet; the page already explains that state.
-      setRequests([]);
-    }
-  }, [code, user]);
+  const loadRequests = useCallback(
+    async (forCode?: string) => {
+      const target = (forCode ?? wallet?.code ?? "").toUpperCase();
+      if (!user || !target) return;
+      try {
+        const { data, error: queryError } = await requireSupabase()
+          .from("deposit_requests")
+          .select("*")
+          .eq("user_id", user.id)
+          .eq("currency", target)
+          .order("created_at", { ascending: false })
+          .limit(5);
+        if (queryError) throw queryError;
+        setRequests((data as DepositRequest[] | null) ?? []);
+      } catch {
+        // Table not set up yet; the page already explains that state.
+        setRequests([]);
+      }
+    },
+    [user, wallet?.code],
+  );
 
   useEffect(() => {
-    if (user) {
-      void load();
-      void loadRequests();
-    }
-  }, [user, load, loadRequests]);
+    if (user) void load();
+  }, [user, load]);
+
+  useEffect(() => {
+    if (user && wallet?.kind === "crypto") void loadRequests(wallet.code);
+  }, [user, wallet?.code, wallet?.kind, loadRequests]);
+
+  /** Switch the selected crypto: address, QR and terms follow it. */
+  function selectCrypto(nextCode: string) {
+    const next = cryptoOptions.find((option) => option.code === nextCode);
+    if (!next) return;
+    setWallet(next);
+    setAmount("");
+    setError(null);
+    setSuccess(null);
+    setPending(null);
+    setCopied(false);
+    setRequests([]);
+  }
 
   async function copyAddress() {
     if (!wallet?.depositAddress) return;
@@ -210,10 +240,16 @@ export default function WalletAdd() {
 
       <div className="mt-2">
         <PageHeader
-          title={wallet ? `Add money to ${wallet.name}` : "Add money"}
+          title={
+            isCrypto || groupMode
+              ? "Add money to Crypto Wallet"
+              : wallet
+                ? `Add money to ${wallet.name}`
+                : "Add money"
+          }
           subtitle={
-            isCrypto
-              ? "Send crypto to the wallet address below, then submit your deposit for approval."
+            isCrypto || groupMode
+              ? "Select the crypto you want to add, send it to the wallet address shown for it, then submit your deposit for approval."
               : "Top up this wallet instantly."
           }
         />
@@ -226,11 +262,14 @@ export default function WalletAdd() {
       ) : notFound || !wallet ? (
         <div className="mt-7 rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <p className="font-bold text-slate-900 dark:text-slate-100">
-            This wallet is not available
+            {groupMode
+              ? "No crypto set up yet"
+              : "This wallet is not available"}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
-            It may have been switched off by Nova Bank admin. Choose another
-            wallet from All wallet.
+            {groupMode
+              ? "Nova Bank admin has not set up any crypto yet. Once a crypto like BTC or USDT is added, you can select it here and see its wallet address."
+              : "It may have been switched off by Nova Bank admin. Choose another wallet from All wallet."}
           </p>
           <Link to="/app/wallet" className={`${secondaryButtonClass} mt-5`}>
             Back to All wallet
@@ -238,6 +277,40 @@ export default function WalletAdd() {
         </div>
       ) : (
         <>
+          {isCrypto && (
+            <section className="mt-7 rounded-3xl border-2 border-orange-200 bg-orange-50 p-6 shadow-sm sm:p-7 dark:border-orange-900 dark:bg-orange-950/40">
+              <label
+                htmlFor="select-crypto"
+                className="text-base font-extrabold text-slate-900 dark:text-slate-100"
+              >
+                1. Select crypto
+              </label>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                Choose the crypto you want to add. The wallet address Nova
+                Bank admin set for it will be shown below.
+              </p>
+              <select
+                id="select-crypto"
+                aria-label="Select crypto"
+                className={`${inputClass} mt-4 min-h-12 text-base font-bold`}
+                value={wallet.code}
+                onChange={(event) => selectCrypto(event.target.value)}
+              >
+                {cryptoOptions.map((option) => (
+                  <option key={option.code} value={option.code}>
+                    {option.name} ({option.code}
+                    {option.network ? ` · ${option.network}` : ""}) ·{" "}
+                    {formatWalletAmount(
+                      option.symbol,
+                      option.decimals,
+                      option.ready ? option.balance : 0,
+                    )}
+                  </option>
+                ))}
+              </select>
+            </section>
+          )}
+
           {/* Wallet summary card */}
           <article
             className={`mt-7 overflow-hidden rounded-3xl text-white shadow-lg ${walletGradientClass(wallet.gradient)}`}
@@ -307,7 +380,7 @@ export default function WalletAdd() {
             {isCrypto && (
               <>
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  1. Send {wallet.code}
+                  2. Send {wallet.code}
                   {wallet.network ? ` on the ${wallet.network} network` : ""}{" "}
                   to this address
                 </h3>
@@ -363,7 +436,7 @@ export default function WalletAdd() {
                   </p>
                 )}
                 <h3 className="mt-7 text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  2. Enter the amount you sent
+                  3. Enter the amount you sent
                 </h3>
               </>
             )}
