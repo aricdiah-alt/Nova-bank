@@ -48,6 +48,7 @@ import IdVerificationAdmin from "../components/admin/IdVerificationAdmin";
 import BusinessAccountsAdmin from "../components/admin/BusinessAccountsAdmin";
 import NotificationsAdmin from "../components/admin/NotificationsAdmin";
 import UsersAdmin from "../components/admin/UsersAdmin";
+import { Pagination, usePagination } from "../components/Pagination";
 import Logo from "../components/Logo";
 import UserAvatar from "../components/UserAvatar";
 import {
@@ -530,7 +531,7 @@ export default function Admin() {
           .from("transactions")
           .select("*")
           .order("created_at", { ascending: false })
-          .range(offset, offset + 49);
+          .range(offset, offset + 999);
         const term = txSearch.trim().replace(/[%_\\]/g, "");
         if (term) query = query.ilike("description", `%${term}%`);
         if (txType !== "all") query = query.eq("type", txType);
@@ -538,7 +539,7 @@ export default function Admin() {
         if (error) throw error;
         const next = (rows as Transaction[] | null) ?? [];
         setTxRows((current) => (reset ? next : [...current, ...next]));
-        setTxHasMore(next.length === 50);
+        setTxHasMore(next.length === 1000);
         setTxLoaded(true);
       } catch (err) {
         setTxError(friendlyAdminError(err));
@@ -652,6 +653,27 @@ export default function Admin() {
       matchesSearch && (cardStatus === "all" || card.status === cardStatus)
     );
   });
+
+  const accountsPagination = usePagination(
+    filteredAccounts,
+    10,
+    `${tab}|${accountSearch}|${accountStatus}|${accountType}`,
+  );
+  const loansPagination = usePagination(
+    filteredLoans,
+    10,
+    `${tab}|${loanSearch}|${loanStatus}`,
+  );
+  const cardsPagination = usePagination(
+    filteredCards,
+    10,
+    `${tab}|${cardSearch}|${cardStatus}`,
+  );
+  const txPagination = usePagination(
+    txRows,
+    10,
+    `${tab}|${txSearch}|${txType}`,
+  );
 
   function askAccountStatus(account: Account, next: "active" | "frozen") {
     const run = () =>
@@ -959,8 +981,9 @@ export default function Admin() {
             body="Try a different search or filter."
           />
         ) : (
+          <div ref={accountsPagination.listRef} className="scroll-mt-24">
           <ul className="grid gap-4 lg:grid-cols-2">
-            {filteredAccounts.map((account) => {
+            {accountsPagination.pageItems.map((account) => {
               const busy = busyKey === `account-${account.id}`;
               const adjusting = adjustingId === account.id;
               return (
@@ -1104,6 +1127,8 @@ export default function Admin() {
               );
             })}
           </ul>
+          <Pagination page={accountsPagination.page} totalPages={accountsPagination.totalPages} onPageChange={accountsPagination.setPage} label="Accounts" />
+          </div>
         )}
       </div>
     );
@@ -1156,8 +1181,9 @@ export default function Admin() {
             body="Try a different search or status filter."
           />
         ) : (
+          <div ref={loansPagination.listRef} className="scroll-mt-24">
           <ul className="grid gap-4 lg:grid-cols-2">
-            {filteredLoans.map((loan) => {
+            {loansPagination.pageItems.map((loan) => {
               const account = accountById.get(loan.account_id);
               const busy = busyKey === `loan-${loan.id}`;
               const apr = Number(loan.interest_rate) * 100;
@@ -1271,6 +1297,8 @@ export default function Admin() {
               );
             })}
           </ul>
+          <Pagination page={loansPagination.page} totalPages={loansPagination.totalPages} onPageChange={loansPagination.setPage} label="Loans" />
+          </div>
         )}
       </div>
     );
@@ -1310,8 +1338,9 @@ export default function Admin() {
             body="Try a different search or status filter."
           />
         ) : (
+          <div ref={cardsPagination.listRef} className="scroll-mt-24">
           <ul className="grid gap-4 lg:grid-cols-2">
-            {filteredCards.map((card) => {
+            {cardsPagination.pageItems.map((card) => {
               const account = accountById.get(card.account_id);
               const busy = busyKey === `card-${card.id}`;
               return (
@@ -1377,6 +1406,8 @@ export default function Admin() {
               );
             })}
           </ul>
+          <Pagination page={cardsPagination.page} totalPages={cardsPagination.totalPages} onPageChange={cardsPagination.setPage} label="Cards" />
+          </div>
         )}
       </div>
     );
@@ -1428,9 +1459,10 @@ export default function Admin() {
             body="Try a different description search or type filter."
           />
         ) : (
+          <div ref={txPagination.listRef} className="scroll-mt-24">
           <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-2 shadow-sm">
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-              {txRows.map((tx) => {
+              {txPagination.pageItems.map((tx) => {
                 const account = accountById.get(tx.account_id);
                 return (
                   <TransactionRow
@@ -1442,6 +1474,8 @@ export default function Admin() {
               })}
             </ul>
           </section>
+          <Pagination page={txPagination.page} totalPages={txPagination.totalPages} onPageChange={txPagination.setPage} label="Transactions" />
+          </div>
         )}
 
         {txHasMore && (

@@ -12,6 +12,7 @@ import {
   secondaryButtonClass,
 } from "../banking";
 import UserAvatar from "../UserAvatar";
+import { Pagination, usePagination } from "../Pagination";
 import { useAuth } from "../../lib/auth";
 import { formatTxDate } from "../../lib/banking";
 import { formatUsd } from "../../lib/format";
@@ -132,6 +133,8 @@ export default function UsersAdmin() {
         return true;
     }
   });
+
+  const usersPagination = usePagination(filtered, 10, `${search}|${filter}`);
 
   async function createUser() {
     const name = createName.trim();
@@ -369,8 +372,9 @@ export default function UsersAdmin() {
           </p>
         </div>
       ) : (
+        <div ref={usersPagination.listRef} className="scroll-mt-24">
         <ul className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
-          {filtered.map((profile) => {
+          {usersPagination.pageItems.map((profile) => {
             const balance = accounts
               .filter((account) => account.user_id === profile.id)
               .reduce((sum, account) => sum + Number(account.balance), 0);
@@ -441,6 +445,8 @@ export default function UsersAdmin() {
             );
           })}
         </ul>
+        <Pagination page={usersPagination.page} totalPages={usersPagination.totalPages} onPageChange={usersPagination.setPage} label="Users" />
+        </div>
       )}
     </div>
   );

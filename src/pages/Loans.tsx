@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarClock, CheckCircle2, Landmark, Loader2 } from "lucide-react";
@@ -96,6 +97,10 @@ export default function Loans() {
   const [repayAmount, setRepayAmount] = useState("");
   const [repayAccountId, setRepayAccountId] = useState("");
   const [repaying, setRepaying] = useState(false);
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(loans);
+
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -400,8 +405,8 @@ export default function Loans() {
           </p>
         </div>
       ) : (
-        <div className="mt-7 space-y-5">
-          {loans.map((loan) => {
+        <div ref={listRef} className="mt-7 scroll-mt-24 space-y-5">
+          {pageItems.map((loan) => {
             const scheduleOpen = openSchedule === loan.id;
             const repayOpen = repayLoanId === loan.id;
             const progress =
@@ -597,6 +602,12 @@ export default function Loans() {
               </section>
             );
           })}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Loans"
+          />
         </div>
       )}
     </div>

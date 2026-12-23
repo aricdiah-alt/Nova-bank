@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { Bell, Loader2, Send } from "lucide-react";
 import {
   ErrorBanner,
@@ -90,7 +91,7 @@ export default function NotificationsAdmin() {
           .from("notifications")
           .select("*")
           .order("created_at", { ascending: false })
-          .limit(50),
+          .limit(1000),
         supabase
           .from("notifications")
           .select("id", { count: "exact", head: true }),
@@ -151,6 +152,14 @@ export default function NotificationsAdmin() {
         .some((value) => value!.toLowerCase().includes(query));
     });
   }, [recent, recentSearch, profilesById]);
+
+  const {
+    pageItems: pagedRecent,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(visibleRecent, 10, recentSearch);
 
   function validate(): boolean {
     setActionError(null);
@@ -241,7 +250,7 @@ export default function NotificationsAdmin() {
         </div>
         <div className={cardClass}>
           <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            Unread in latest 50
+            Unread in latest 1000
           </p>
           <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
             {unreadInRecent.toLocaleString("en-US")}
@@ -388,7 +397,7 @@ export default function NotificationsAdmin() {
         Recent notifications
       </h3>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-        The latest 50 notifications across all customers, out of{" "}
+        The latest 1000 notifications across all customers, out of{" "}
         {totalCount.toLocaleString("en-US")} in total.
       </p>
       <div className="mt-3">
@@ -418,43 +427,51 @@ export default function NotificationsAdmin() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-3">
-          {visibleRecent.map((notification) => {
-            const profile = profilesById.get(notification.user_id);
-            return (
-              <li key={notification.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {notification.title}
-                    </p>
-                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-                      {profile ? customerLabel(profile) : "Unknown customer"}
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedRecent.map((notification) => {
+              const profile = profilesById.get(notification.user_id);
+              return (
+                <li key={notification.id} className={cardClass}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {notification.title}
+                      </p>
+                      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                        {profile ? customerLabel(profile) : "Unknown customer"}
                       
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      {formatTxDateTime(notification.created_at)}
-                    </p>
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {formatTxDateTime(notification.created_at)}
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex min-h-7 shrink-0 items-center rounded-full px-3 py-1 text-xs font-bold ${
+                        notification.is_read
+                          ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                          : "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
+                      }`}
+                    >
+                      {notification.is_read ? "Read" : "Unread"}
+                    </span>
                   </div>
-                  <span
-                    className={`inline-flex min-h-7 shrink-0 items-center rounded-full px-3 py-1 text-xs font-bold ${
-                      notification.is_read
-                        ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                        : "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
-                    }`}
-                  >
-                    {notification.is_read ? "Read" : "Unread"}
-                  </span>
-                </div>
-                {notification.body && (
-                  <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
-                    {notification.body}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  {notification.body && (
+                    <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
+                      {notification.body}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Recent notifications"
+          />
+        </div>
       )}
     </div>
   );

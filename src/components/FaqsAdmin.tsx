@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Pagination, usePagination } from "./Pagination";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   ErrorBanner,
@@ -93,6 +94,14 @@ export default function FaqsAdmin() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Faq | null>(null);
+
+  const {
+    pageItems: pagedFaqs,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(faqs ?? [], 10);
 
   const loadFaqs = useCallback(async () => {
     setLoading(true);
@@ -399,95 +408,103 @@ export default function FaqsAdmin() {
             </p>
           </div>
         ) : faqs ? (
-          <ul className="space-y-3">
-            {faqs.map((faq) => (
-              <li
-                key={faq.id}
-                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-900 dark:text-slate-100">
-                      {faq.question}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                      {faq.answer}
-                    </p>
-                    <p className="mt-2 text-xs font-semibold tracking-wide text-slate-400 uppercase dark:text-slate-500">
-                      {faq.category} · Order {faq.sort_order}
-                    </p>
+          <div ref={listRef} className="scroll-mt-24">
+            <ul className="space-y-3">
+              {pagedFaqs.map((faq) => (
+                <li
+                  key={faq.id}
+                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 dark:text-slate-100">
+                        {faq.question}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                        {faq.answer}
+                      </p>
+                      <p className="mt-2 text-xs font-semibold tracking-wide text-slate-400 uppercase dark:text-slate-500">
+                        {faq.category} · Order {faq.sort_order}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${
+                        faq.is_active
+                          ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                          : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                      }`}
+                    >
+                      {faq.is_active ? "Active" : "Inactive"}
+                    </span>
                   </div>
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-extrabold ${
-                      faq.is_active
-                        ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
-                        : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                    }`}
-                  >
-                    {faq.is_active ? "Active" : "Inactive"}
-                  </span>
-                </div>
 
-                {confirmDelete?.id === faq.id ? (
-                  <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/50">
-                    <p className="text-sm font-bold text-red-800 dark:text-red-200">
-                      Delete this FAQ? This cannot be undone.
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-3">
+                  {confirmDelete?.id === faq.id ? (
+                    <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/50">
+                      <p className="text-sm font-bold text-red-800 dark:text-red-200">
+                        Delete this FAQ? This cannot be undone.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          disabled={busyKey === `delete-${faq.id}`}
+                          onClick={() => void handleDelete(faq)}
+                          className={`${smallButtonClass} bg-red-600 text-white hover:bg-red-500`}
+                        >
+                          {busyKey === `delete-${faq.id}` && (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          )}
+                          Delete FAQ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(null)}
+                          className={`${smallButtonClass} border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200`}
+                        >
+                          Keep it
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-4 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        disabled={busyKey === `delete-${faq.id}`}
-                        onClick={() => void handleDelete(faq)}
-                        className={`${smallButtonClass} bg-red-600 text-white hover:bg-red-500`}
+                        onClick={() => openEdit(faq)}
+                        className={`${smallButtonClass} border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-orange-300`}
                       >
-                        {busyKey === `delete-${faq.id}` && (
+                        <Pencil className="h-4 w-4" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyKey === `toggle-${faq.id}`}
+                        onClick={() => void toggleActive(faq)}
+                        className={`${smallButtonClass} border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-orange-300`}
+                      >
+                        {busyKey === `toggle-${faq.id}` && (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         )}
-                        Delete FAQ
+                        {faq.is_active ? "Deactivate" : "Activate"}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setConfirmDelete(null)}
-                        className={`${smallButtonClass} border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200`}
+                        onClick={() => setConfirmDelete(faq)}
+                        className={`${smallButtonClass} border border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/50`}
                       >
-                        Keep it
+                        <Trash2 className="h-4 w-4" />
+                        Delete
                       </button>
                     </div>
-                  </div>
-                ) : (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(faq)}
-                      className={`${smallButtonClass} border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-orange-300`}
-                    >
-                      <Pencil className="h-4 w-4" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyKey === `toggle-${faq.id}`}
-                      onClick={() => void toggleActive(faq)}
-                      className={`${smallButtonClass} border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-orange-300`}
-                    >
-                      {busyKey === `toggle-${faq.id}` && (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      )}
-                      {faq.is_active ? "Deactivate" : "Activate"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(faq)}
-                      className={`${smallButtonClass} border border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/50`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              label="FAQs"
+            />
+          </div>
         ) : null}
       </div>
     </div>

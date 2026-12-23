@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Check,
@@ -292,6 +293,9 @@ export default function PaymentLinks() {
     }
   }
 
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(links);
+
   return (
     <div>
       <PageHeader
@@ -330,8 +334,9 @@ export default function PaymentLinks() {
                 </p>
               </div>
             ) : (
+              <div ref={listRef} className="scroll-mt-24">
               <ul className="mt-4 space-y-3">
-                {links.map((link) => {
+                {pageItems.map((link) => {
                   const url = linkUrl(link.slug);
                   const busy = busyId === link.id;
                   return (
@@ -440,6 +445,13 @@ export default function PaymentLinks() {
                   );
                 })}
               </ul>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                label="Payment links"
+              />
+              </div>
             )}
           </section>
 

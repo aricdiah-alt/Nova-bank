@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Pagination, usePagination } from "./Pagination";
 import { Loader2, Trash2 } from "lucide-react";
 import {
   ErrorBanner,
@@ -21,6 +22,14 @@ export default function NewsletterAdmin() {
   const [success, setSuccess] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const {
+    pageItems: pagedSubscribers,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(subscribers, 10);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,56 +122,64 @@ export default function NewsletterAdmin() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-3">
-          {subscribers.map((subscriber) => (
-            <li
-              key={subscriber.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-bold text-slate-900 dark:text-white">
-                  {subscriber.email}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Subscribed {formatTxDateTime(subscriber.created_at)}
-                  {subscriber.is_active ? "" : " · Inactive"}
-                </p>
-              </div>
-              {confirmDeleteId === subscriber.id ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={deletingId === subscriber.id}
-                    onClick={() => void handleDelete(subscriber)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-red-600 px-4 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
-                  >
-                    {deletingId === subscriber.id && (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                    )}
-                    Confirm remove
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteId(null)}
-                    className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    Cancel
-                  </button>
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedSubscribers.map((subscriber) => (
+              <li
+                key={subscriber.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-slate-900 dark:text-white">
+                    {subscriber.email}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    Subscribed {formatTxDateTime(subscriber.created_at)}
+                    {subscriber.is_active ? "" : " · Inactive"}
+                  </p>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteId(subscriber.id)}
-                  aria-label={`Remove ${subscriber.email}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-600 transition hover:border-red-200 hover:text-red-600 dark:border-slate-700 dark:text-slate-300 dark:hover:text-red-400"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                  Remove
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+                {confirmDeleteId === subscriber.id ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={deletingId === subscriber.id}
+                      onClick={() => void handleDelete(subscriber)}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-red-600 px-4 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+                    >
+                      {deletingId === subscriber.id && (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      )}
+                      Confirm remove
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(subscriber.id)}
+                    aria-label={`Remove ${subscriber.email}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-200 px-4 text-sm font-bold text-slate-600 transition hover:border-red-200 hover:text-red-600 dark:border-slate-700 dark:text-slate-300 dark:hover:text-red-400"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                    Remove
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Newsletter subscribers"
+          />
+        </div>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useEffect, useMemo, useState } from "react";
 import { Printer } from "lucide-react";
 import {
@@ -111,6 +112,9 @@ export default function Statement() {
       : null;
   const monthLabel =
     months.find((m) => m.value === month)?.label ?? month;
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(transactions, 10, `${accountId}|${month}`);
 
   // Statements always print in light mode, whatever the screen theme.
   function handlePrint() {
@@ -261,11 +265,27 @@ export default function Statement() {
                 No transactions on this account in {monthLabel}.
               </p>
             ) : (
-              <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-                {transactions.map((tx) => (
-                  <TransactionRow key={tx.id} tx={tx} />
-                ))}
-              </ul>
+              <>
+                <div ref={listRef} className="scroll-mt-24 print:hidden">
+                  <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+                    {pageItems.map((tx) => (
+                      <TransactionRow key={tx.id} tx={tx} />
+                    ))}
+                  </ul>
+                  <Pagination
+                    page={page}
+                    totalPages={totalPages}
+                    onPageChange={setPage}
+                    label="Statement transactions"
+                  />
+                </div>
+                {/* Printing always shows the full month, not one page. */}
+                <ul className="mt-4 hidden divide-y divide-slate-100 print:block">
+                  {transactions.map((tx) => (
+                    <TransactionRow key={tx.id} tx={tx} />
+                  ))}
+                </ul>
+              </>
             )}
           </section>
         </>

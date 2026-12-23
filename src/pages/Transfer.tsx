@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -399,6 +400,9 @@ export default function Transfer() {
       </div>
     );
   }
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(beneficiaries);
 
   return (
     <div>
@@ -820,8 +824,9 @@ export default function Transfer() {
                 time.
               </p>
             ) : (
+              <div ref={listRef} className="scroll-mt-24">
               <ul className="mt-4 space-y-2">
-                {beneficiaries.map((beneficiary) => (
+                {pageItems.map((beneficiary) => (
                   <li
                     key={beneficiary.id}
                     className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 pl-3"
@@ -860,6 +865,13 @@ export default function Transfer() {
                   </li>
                 ))}
               </ul>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                label="Beneficiaries"
+              />
+              </div>
             )}
             {beneficiaryError && !showAddBeneficiary && (
               <p role="alert" className="mt-3 text-sm font-semibold text-rose-700 dark:text-rose-300">

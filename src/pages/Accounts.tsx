@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -151,7 +152,7 @@ export default function Accounts() {
           .select("*")
           .eq("user_id", user?.id ?? "")
           .order("created_at", { ascending: false })
-          .limit(10);
+          .limit(1000);
         setWalletTxs((txData as WalletTransaction[] | null) ?? []);
       } catch {
         setWalletsReady(false);
@@ -196,6 +197,9 @@ export default function Accounts() {
   const cryptoTypes = walletTypes.filter(
     (type) => walletKind(type) === "crypto",
   );
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(walletTxs);
 
   return (
     <div>
@@ -427,8 +431,9 @@ export default function Accounts() {
                 get started.
               </p>
             ) : (
+              <div ref={listRef} className="scroll-mt-24">
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {walletTxs.map((tx) => {
+                {pageItems.map((tx) => {
                   const incoming = Number(tx.amount) >= 0;
                   const txFormat = walletTxFormat(tx.currency, walletTypes);
                   return (
@@ -494,6 +499,13 @@ export default function Accounts() {
                   );
                 })}
               </ul>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                label="Wallet activity"
+              />
+              </div>
             )}
           </div>
         </>

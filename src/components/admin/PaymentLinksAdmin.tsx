@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { Check, Copy, Loader2, Trash2 } from "lucide-react";
 import { ErrorBanner, SkeletonRows, SuccessBanner } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
@@ -82,6 +83,14 @@ export default function PaymentLinksAdmin() {
       return haystack.includes(term);
     });
   }, [links, profileMap, search, statusFilter]);
+
+  const {
+    pageItems: pagedLinks,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(visibleLinks, 10, `${search}|${statusFilter}`);
 
   async function handleCopy(link: PaymentLink) {
     setError(null);
@@ -196,100 +205,108 @@ export default function PaymentLinksAdmin() {
           }
         />
       ) : (
-        <ul className="mt-4 space-y-3">
-          {visibleLinks.map((link) => {
-            const owner = profileMap.get(link.user_id);
-            return (
-              <li key={link.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-slate-900 dark:text-white">
-                      {link.payee_name}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                      Owner: {customerName(owner)}
-                      {owner && owner.full_name ? ` (${owner.email})` : ""}
-                    </p>
-                  </div>
-                  <StatusPill status={link.is_active ? "active" : "inactive"} />
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <DetailField label="Amount">
-                    {link.amount === null
-                      ? "Any amount"
-                      : formatUsd(Number(link.amount))}
-                  </DetailField>
-                  <DetailField label="Account number">
-                    {link.account_number}
-                  </DetailField>
-                  <DetailField label="Created">
-                    {formatTxDateTime(link.created_at)}
-                  </DetailField>
-                  <DetailField label="Description">
-                    {link.description?.trim() || "None"}
-                  </DetailField>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate rounded-full bg-slate-100 px-4 py-2.5 font-mono text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                    /pay/{link.slug}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy(link)}
-                    className={smallButtonClass}
-                  >
-                    {copiedId === link.id ? (
-                      <Check className="h-4 w-4" aria-hidden />
-                    ) : (
-                      <Copy className="h-4 w-4" aria-hidden />
-                    )}
-                    {copiedId === link.id ? "Copied" : "Copy link"}
-                  </button>
-                </div>
-
-                <div className="mt-3">
-                  {confirmDeleteId === link.id ? (
-                    <ConfirmInline
-                      danger
-                      busy={deletingId === link.id}
-                      confirmLabel="Delete link"
-                      message={`Delete /pay/${link.slug} for ${customerLabel(owner)}? The link stops working straight away and this cannot be undone. Payments already made through it are not affected.`}
-                      onConfirm={() => void handleDelete(link)}
-                      onCancel={() => setConfirmDeleteId(null)}
-                    />
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={togglingId === link.id}
-                        onClick={() => void handleToggle(link)}
-                        className={smallButtonClass}
-                      >
-                        {togglingId === link.id && (
-                          <Loader2
-                            className="h-4 w-4 animate-spin"
-                            aria-hidden
-                          />
-                        )}
-                        {link.is_active ? "Deactivate" : "Activate"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(link.id)}
-                        className={smallDangerButtonClass}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                        Delete
-                      </button>
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedLinks.map((link) => {
+              const owner = profileMap.get(link.user_id);
+              return (
+                <li key={link.id} className={cardClass}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-900 dark:text-white">
+                        {link.payee_name}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                        Owner: {customerName(owner)}
+                        {owner && owner.full_name ? ` (${owner.email})` : ""}
+                      </p>
                     </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    <StatusPill status={link.is_active ? "active" : "inactive"} />
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <DetailField label="Amount">
+                      {link.amount === null
+                        ? "Any amount"
+                        : formatUsd(Number(link.amount))}
+                    </DetailField>
+                    <DetailField label="Account number">
+                      {link.account_number}
+                    </DetailField>
+                    <DetailField label="Created">
+                      {formatTxDateTime(link.created_at)}
+                    </DetailField>
+                    <DetailField label="Description">
+                      {link.description?.trim() || "None"}
+                    </DetailField>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate rounded-full bg-slate-100 px-4 py-2.5 font-mono text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      /pay/{link.slug}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(link)}
+                      className={smallButtonClass}
+                    >
+                      {copiedId === link.id ? (
+                        <Check className="h-4 w-4" aria-hidden />
+                      ) : (
+                        <Copy className="h-4 w-4" aria-hidden />
+                      )}
+                      {copiedId === link.id ? "Copied" : "Copy link"}
+                    </button>
+                  </div>
+
+                  <div className="mt-3">
+                    {confirmDeleteId === link.id ? (
+                      <ConfirmInline
+                        danger
+                        busy={deletingId === link.id}
+                        confirmLabel="Delete link"
+                        message={`Delete /pay/${link.slug} for ${customerLabel(owner)}? The link stops working straight away and this cannot be undone. Payments already made through it are not affected.`}
+                        onConfirm={() => void handleDelete(link)}
+                        onCancel={() => setConfirmDeleteId(null)}
+                      />
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={togglingId === link.id}
+                          onClick={() => void handleToggle(link)}
+                          className={smallButtonClass}
+                        >
+                          {togglingId === link.id && (
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              aria-hidden
+                            />
+                          )}
+                          {link.is_active ? "Deactivate" : "Activate"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(link.id)}
+                          className={smallDangerButtonClass}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Payment links"
+          />
+        </div>
       )}
     </div>
   );

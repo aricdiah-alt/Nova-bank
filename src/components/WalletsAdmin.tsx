@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Pagination, usePagination } from "./Pagination";
 import { Check, Clock, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   ErrorBanner,
@@ -166,7 +167,7 @@ export default function WalletsAdmin() {
           .from("deposit_requests")
           .select("*")
           .order("created_at", { ascending: false })
-          .limit(50),
+          .limit(1000),
         supabase.from("profiles").select("id, email, full_name"),
       ]);
       if (requestsRes.error) throw requestsRes.error;
@@ -225,6 +226,10 @@ export default function WalletsAdmin() {
         .includes(query),
     );
   }, [customerWallets, search, types]);
+
+  const typesPagination = usePagination(types ?? [], 10);
+  const depositsPagination = usePagination(depositRequests ?? [], 10);
+  const walletsPagination = usePagination(filteredWallets, 10, search);
 
   async function toggleActive(type: WalletType) {
     setBusyKey(`toggle-${type.id}`);
@@ -454,8 +459,9 @@ export default function WalletsAdmin() {
             </p>
           </div>
         ) : types ? (
+          <div ref={typesPagination.listRef} className="scroll-mt-24">
           <ul className="space-y-3">
-            {types.map((type) => {
+            {typesPagination.pageItems.map((type) => {
               const Icon = walletIcon(type.icon);
               const holders =
                 customerWallets?.filter(
@@ -572,6 +578,8 @@ export default function WalletsAdmin() {
               );
             })}
           </ul>
+          <Pagination page={typesPagination.page} totalPages={typesPagination.totalPages} onPageChange={typesPagination.setPage} label="Wallet types" />
+          </div>
         ) : null}
       </div>
 
@@ -613,8 +621,9 @@ export default function WalletsAdmin() {
             </p>
           </div>
         ) : (
+          <div ref={depositsPagination.listRef} className="scroll-mt-24">
           <ul className="space-y-3">
-            {depositRequests.map((request) => {
+            {depositsPagination.pageItems.map((request) => {
               const format = walletTxFormat(request.currency, types ?? []);
               const type = types?.find((t) => t.code === request.currency);
               const confirming =
@@ -741,6 +750,8 @@ export default function WalletsAdmin() {
               );
             })}
           </ul>
+          <Pagination page={depositsPagination.page} totalPages={depositsPagination.totalPages} onPageChange={depositsPagination.setPage} label="Deposit requests" />
+          </div>
         )}
       </div>
 
@@ -783,8 +794,9 @@ export default function WalletsAdmin() {
             </p>
           </div>
         ) : customerWallets ? (
+          <div ref={walletsPagination.listRef} className="scroll-mt-24">
           <ul className="space-y-3">
-            {filteredWallets.map((wallet) => {
+            {walletsPagination.pageItems.map((wallet) => {
               const format = walletFormat(wallet);
               const isAdjusting = adjustWallet?.id === wallet.id;
               return (
@@ -978,6 +990,8 @@ export default function WalletsAdmin() {
               );
             })}
           </ul>
+          <Pagination page={walletsPagination.page} totalPages={walletsPagination.totalPages} onPageChange={walletsPagination.setPage} label="Customer wallets" />
+          </div>
         ) : null}
       </div>
     </div>

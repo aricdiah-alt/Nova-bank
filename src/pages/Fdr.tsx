@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -169,6 +170,10 @@ export default function Fdr() {
     kind: ConfirmKind;
   } | null>(null);
   const [busyDepositId, setBusyDepositId] = useState<string | null>(null);
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(deposits);
+
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -611,8 +616,8 @@ export default function Fdr() {
           </p>
         </div>
       ) : (
-        <div className="mt-7 space-y-5">
-          {deposits.map((deposit) => {
+        <div ref={listRef} className="mt-7 scroll-mt-24 space-y-5">
+          {pageItems.map((deposit) => {
             const principal = Number(deposit.principal);
             const maturityValue = Number(deposit.maturity_value);
             const remaining = daysRemaining(deposit.maturity_date);
@@ -828,6 +833,12 @@ export default function Fdr() {
               </section>
             );
           })}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Fixed deposits"
+          />
         </div>
       )}
     </div>

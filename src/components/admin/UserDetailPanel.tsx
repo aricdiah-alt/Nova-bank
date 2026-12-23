@@ -22,6 +22,7 @@ import {
   secondaryButtonClass,
 } from "../banking";
 import UserAvatar from "../UserAvatar";
+import { Pagination, usePagination } from "../Pagination";
 import { accountLabel, formatTxDate, parseAmount } from "../../lib/banking";
 import { formatUsd, formatWalletAmount } from "../../lib/format";
 import { requireSupabase } from "../../lib/supabase";
@@ -168,6 +169,9 @@ export default function UserDetailPanel({
     setEditName(profile.full_name ?? "");
     setEditPhone(profile.phone ?? "");
   }, [profile.id, profile.full_name, profile.phone]);
+
+  const beneficiariesPagination = usePagination(beneficiaries, 10, profile.id);
+  const recentTxPagination = usePagination(recentTx, 10, profile.id);
 
   async function runAction(
     key: string,
@@ -845,8 +849,9 @@ export default function UserDetailPanel({
               No saved beneficiaries.
             </p>
           ) : (
+            <div ref={beneficiariesPagination.listRef} className="scroll-mt-24">
             <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {beneficiaries.map((beneficiary) => (
+              {beneficiariesPagination.pageItems.map((beneficiary) => (
                 <li
                   key={beneficiary.id}
                   className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800"
@@ -895,6 +900,8 @@ export default function UserDetailPanel({
                 </li>
               ))}
             </ul>
+            <Pagination page={beneficiariesPagination.page} totalPages={beneficiariesPagination.totalPages} onPageChange={beneficiariesPagination.setPage} label="Beneficiaries" />
+            </div>
           )}
 
           <h3 className="mt-7 font-extrabold text-slate-900 dark:text-slate-100">
@@ -905,8 +912,9 @@ export default function UserDetailPanel({
               No transactions for this user yet.
             </p>
           ) : (
+            <div ref={recentTxPagination.listRef} className="scroll-mt-24">
             <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-              {recentTx.map((tx) => {
+              {recentTxPagination.pageItems.map((tx) => {
                 const account = selectedAccounts.find(
                   (item) => item.id === tx.account_id,
                 );
@@ -921,6 +929,8 @@ export default function UserDetailPanel({
                 );
               })}
             </ul>
+            <Pagination page={recentTxPagination.page} totalPages={recentTxPagination.totalPages} onPageChange={recentTxPagination.setPage} label="Recent transactions" />
+            </div>
           )}
 
           {/* Danger zone */}

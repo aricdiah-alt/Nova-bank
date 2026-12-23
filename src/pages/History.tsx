@@ -1,6 +1,7 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Loader2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
 import {
@@ -18,8 +19,6 @@ import {
   labelClass,
   secondaryButtonClass,
 } from "../components/banking";
-
-const PAGE_SIZE = 50;
 
 type TypeFilter =
   | "all"
@@ -49,8 +48,6 @@ export default function History() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
 
@@ -76,10 +73,9 @@ export default function History() {
   }, [accounts]);
 
   const loadPage = useCallback(
-    async (offset: number) => {
+    async () => {
       const myRequest = ++requestId.current;
-      if (offset === 0) setLoading(true);
-      else setLoadingMore(true);
+      setLoading(true);
       setError(null);
       try {
         let query = requireSupabase()
@@ -87,7 +83,7 @@ export default function History() {
           .select("*")
           .eq("user_id", user?.id ?? "")
           .order("created_at", { ascending: false })
-          .range(offset, offset + PAGE_SIZE - 1);
+          .limit(1000);
 
         if (accountFilter !== "all") {
           query = query.eq("account_id", accountFilter);
@@ -109,30 +105,26 @@ export default function History() {
         const { data, error: queryError } = await query;
         if (queryError) throw queryError;
         if (requestId.current !== myRequest) return;
-        const rows = (data as Transaction[] | null) ?? [];
-        setHasMore(rows.length === PAGE_SIZE);
-        setTransactions((current) =>
-          offset === 0 ? rows : [...current, ...rows],
-        );
+        setTransactions((data as Transaction[] | null) ?? []);
       } catch (err) {
         if (requestId.current !== myRequest) return;
         setError(`Could not load your history. ${friendlyError(err)}`);
       } finally {
-        if (requestId.current === myRequest) {
-          setLoading(false);
-          setLoadingMore(false);
-        }
+        if (requestId.current === myRequest) setLoading(false);
       }
     },
     [accountFilter, typeFilter, debouncedSearch, user],
   );
 
   useEffect(() => {
-    if (user) void loadPage(0);
+    if (user) void loadPage();
   }, [user, loadPage]);
 
   const hasFilters =
     accountFilter !== "all" || typeFilter !== "all" || debouncedSearch !== "";
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(transactions, 10, `${accountFilter}|${typeFilter}|${debouncedSearch}`);
 
   function clearFilters() {
     setSearch("");
@@ -216,7 +208,7 @@ export default function History() {
       </section>
 
       {error && (
-        <ErrorBanner message={error} onRetry={() => void loadPage(0)} />
+        <ErrorBanner message={error} onRetry={() => void loadPage()} />
       )}
 
       {loading ? (
@@ -246,9 +238,9 @@ export default function History() {
               )}
             </div>
           ) : (
-            <>
+            <div ref={listRef} className="scroll-mt-24">
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {transactions.map((tx) => (
+                {pageItems.map((tx) => (
                   <TransactionRow
                     key={tx.id}
                     tx={tx}
@@ -260,22 +252,13 @@ export default function History() {
                   />
                 ))}
               </ul>
-              {hasMore && (
-                <div className="mt-5 text-center">
-                  <button
-                    type="button"
-                    disabled={loadingMore}
-                    onClick={() => void loadPage(transactions.length)}
-                    className={secondaryButtonClass}
-                  >
-                    {loadingMore && (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    )}
-                    {loadingMore ? "Loading…" : "Load more"}
-                  </button>
-                </div>
-              )}
-            </>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                label="Transactions"
+              />
+            </div>
           )}
         </section>
       )}

@@ -1,18 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Bell,
-  BellRing,
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-} from "lucide-react";
+import { Pagination, usePagination } from "../components/Pagination";
+import { useCallback, useEffect, useState } from "react";
+import { Bell, BellRing, CheckCheck, Loader2 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { formatTxDateTime } from "../lib/banking";
 import type { Notification } from "../lib/types";
-
-const PAGE_SIZE = 10;
 
 export default function Notifications() {
   const { user } = useAuth();
@@ -20,8 +12,6 @@ export default function Notifications() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
-  const [page, setPage] = useState(1);
-  const listRef = useRef<HTMLElement | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase || !user) return;
@@ -46,23 +36,8 @@ export default function Notifications() {
   }, [load]);
 
   const unreadCount = items.filter((n) => !n.is_read).length;
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageItems = items.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
-
-  const goToPage = (next: number) => {
-    const target = Math.min(Math.max(1, next), totalPages);
-    if (target === currentPage) return;
-    setPage(target);
-    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(items);
 
   const markRead = async (item: Notification) => {
     if (!supabase || item.is_read) return;
@@ -146,8 +121,7 @@ export default function Notifications() {
       )}
 
       <section
-        ref={listRef}
-        className="mt-7 scroll-mt-24 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm sm:p-6"
+        className="mt-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm sm:p-6"
       >
         {loading ? (
           <div className="flex items-center gap-3 px-2 py-6 text-slate-600 dark:text-slate-300">
@@ -168,7 +142,7 @@ export default function Notifications() {
             </p>
           </div>
         ) : (
-          <>
+          <div ref={listRef} className="scroll-mt-24">
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {pageItems.map((item) => (
               <li key={item.id}>
@@ -228,40 +202,13 @@ export default function Notifications() {
               </li>
             ))}
           </ul>
-          {totalPages > 1 && (
-            <nav
-              aria-label="Notifications pages"
-              className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"
-            >
-              <button
-                type="button"
-                onClick={() => goToPage(currentPage - 1)}
-                disabled={currentPage <= 1}
-                aria-label="Previous notifications"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-slate-200 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <ChevronLeft className="h-5 w-5" />
-                <span className="hidden sm:inline">Previous</span>
-              </button>
-              <span
-                aria-live="polite"
-                className="text-sm font-semibold text-slate-600 dark:text-slate-300"
-              >
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => goToPage(currentPage + 1)}
-                disabled={currentPage >= totalPages}
-                aria-label="Next notifications"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-slate-200 px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <span className="hidden sm:inline">Next</span>
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </nav>
-          )}
-          </>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Notifications"
+          />
+          </div>
         )}
       </section>
     </div>

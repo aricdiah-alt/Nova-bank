@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -268,6 +269,9 @@ export default function Reward() {
   const quickAmounts = [100, 500, 1000].filter(
     (amount) => amount <= maxRedeemable,
   );
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(entries);
 
   return (
     <div>
@@ -574,9 +578,9 @@ export default function Reward() {
                 </Link>
               </div>
             ) : (
-              <>
+              <div ref={listRef} className="scroll-mt-24">
                 <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-                  {entries.slice(0, 50).map((entry) => {
+                  {pageItems.map((entry) => {
                     const earned = Number(entry.points) >= 0;
                     return (
                       <li
@@ -626,14 +630,13 @@ export default function Reward() {
                     );
                   })}
                 </ul>
-                {entries.length > 50 && (
-                  <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                    Showing your 50 most recent points entries. Your balance
-                    above includes all {entries.length.toLocaleString("en-US")}{" "}
-                    entries.
-                  </p>
-                )}
-              </>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                label="Points history"
+              />
+              </div>
             )}
           </section>
         </>

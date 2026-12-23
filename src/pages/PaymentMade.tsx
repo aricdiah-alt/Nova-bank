@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -75,7 +76,7 @@ export default function PaymentMade() {
         .in("type", ["transfer_out", "withdrawal", "loan_repayment"])
         .lt("amount", 0)
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(1000);
       if (queryError) throw queryError;
       setPayments((data as Transaction[] | null) ?? []);
     } catch (err) {
@@ -127,6 +128,9 @@ export default function PaymentMade() {
       return haystack.includes(query);
     });
   }, [payments, filter, search]);
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(visible, 10, `${filter}|${search}`);
 
   return (
     <div>
@@ -222,14 +226,14 @@ export default function PaymentMade() {
                 a different filter or search.
               </p>
             ) : (
-              <>
+              <div ref={listRef} className="scroll-mt-24">
                 <p className="mt-5 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Showing {visible.length}{" "}
                   {visible.length === 1 ? "payment" : "payments"}, newest
                   first.
                 </p>
                 <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
-                  {visible.map((tx) => {
+                  {pageItems.map((tx) => {
                     const Icon = paymentIcon(tx);
                     return (
                       <li
@@ -273,7 +277,13 @@ export default function PaymentMade() {
                     );
                   })}
                 </ul>
-              </>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                label="Payments"
+              />
+              </div>
             )}
           </section>
         </>

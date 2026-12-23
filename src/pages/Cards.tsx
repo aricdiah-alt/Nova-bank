@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useState } from "react";
 import { CreditCard, Eye, EyeOff, Landmark, Loader2, Snowflake, Sun } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -120,6 +121,9 @@ export default function Cards() {
     }
   }
 
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(cards);
+
   return (
     <div>
       <PageHeader
@@ -142,8 +146,9 @@ export default function Cards() {
           </p>
         </div>
       ) : (
-        <div className="mt-7 grid gap-6 lg:grid-cols-2">
-          {cards.map((card) => {
+        <>
+        <div ref={listRef} className="mt-7 grid scroll-mt-24 gap-6 lg:grid-cols-2">
+          {pageItems.map((card) => {
             const linked = accounts.find((a) => a.id === card.account_id);
             const show = Boolean(revealed[card.id]);
             const frozen = card.status === "frozen";
@@ -299,6 +304,13 @@ export default function Cards() {
             );
           })}
         </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          label="Cards"
+        />
+        </>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronDown, LifeBuoy, Loader2, Send } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -148,6 +149,9 @@ export default function Support() {
     }
   }
 
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(tickets);
+
   return (
     <div>
       <PageHeader
@@ -284,8 +288,9 @@ export default function Support() {
             here with their status.
           </p>
         ) : (
+          <div ref={listRef} className="scroll-mt-24">
           <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-            {tickets.map((ticket) => (
+            {pageItems.map((ticket) => (
               <li key={ticket.id} className="py-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="min-w-0 break-words font-bold text-slate-900 dark:text-slate-100">
@@ -306,6 +311,13 @@ export default function Support() {
               </li>
             ))}
           </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Support requests"
+          />
+          </div>
         )}
       </section>
     </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { ErrorBanner, SkeletonRows, SuccessBanner } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
 import { formatUsd } from "../../lib/format";
@@ -50,7 +51,7 @@ export default function BillPaymentsAdmin() {
         .select("*")
         .ilike("description", "Bill payment:%")
         .order("created_at", { ascending: false })
-        .limit(200);
+        .limit(1000);
       if (queryError) throw queryError;
       setPayments((data as Transaction[] | null) ?? []);
     } catch (err) {
@@ -84,6 +85,14 @@ export default function BillPaymentsAdmin() {
     });
   }, [payments, profileMap, refundedIds, search, statusFilter]);
 
+  const {
+    pageItems: pagedPayments,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(visiblePayments, 10, `${search}|${statusFilter}`);
+
   async function handleRefund(tx: Transaction) {
     const amount = Math.abs(Number(tx.amount));
     setRefundingId(tx.id);
@@ -116,7 +125,7 @@ export default function BillPaymentsAdmin() {
     <div>
       <AdminSectionHeader
         title="Bill payments"
-        subtitle="The latest 200 bill payments made by customers. Refunding credits the money back to the account it came from."
+        subtitle="The latest 1000 bill payments made by customers. Refunding credits the money back to the account it came from."
       >
         <CountBadge>
           {payments.length} {payments.length === 1 ? "payment" : "payments"}
@@ -159,71 +168,79 @@ export default function BillPaymentsAdmin() {
           }
         />
       ) : (
-        <ul className="mt-4 space-y-3">
-          {visiblePayments.map((tx) => {
-            const customer = profileMap.get(tx.user_id);
-            const amount = Math.abs(Number(tx.amount));
-            const refunded = refundedIds.has(tx.id);
-            return (
-              <li key={tx.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-slate-900 dark:text-white">
-                      {tx.description ?? "Bill payment"}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                      {customerName(customer)}
-                      {customer && customer.full_name
-                        ? ` (${customer.email})`
-                        : ""}
-                    </p>
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedPayments.map((tx) => {
+              const customer = profileMap.get(tx.user_id);
+              const amount = Math.abs(Number(tx.amount));
+              const refunded = refundedIds.has(tx.id);
+              return (
+                <li key={tx.id} className={cardClass}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-900 dark:text-white">
+                        {tx.description ?? "Bill payment"}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                        {customerName(customer)}
+                        {customer && customer.full_name
+                          ? ` (${customer.email})`
+                          : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {refunded && <StatusPill status="refunded" />}
+                      <span className="text-lg font-extrabold text-slate-900 dark:text-white">
+                        {formatUsd(amount)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {refunded && <StatusPill status="refunded" />}
-                    <span className="text-lg font-extrabold text-slate-900 dark:text-white">
-                      {formatUsd(amount)}
-                    </span>
+
+                  <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    <DetailField label="Date">
+                      {formatTxDateTime(tx.created_at)}
+                    </DetailField>
+                    <DetailField label="Reference">
+                      {tx.reference?.trim() || "No reference"}
+                    </DetailField>
+                    <DetailField label="Account">
+                      <span className="break-all font-mono text-xs">
+                        {tx.account_id}
+                      </span>
+                    </DetailField>
                   </div>
-                </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  <DetailField label="Date">
-                    {formatTxDateTime(tx.created_at)}
-                  </DetailField>
-                  <DetailField label="Reference">
-                    {tx.reference?.trim() || "No reference"}
-                  </DetailField>
-                  <DetailField label="Account">
-                    <span className="break-all font-mono text-xs">
-                      {tx.account_id}
-                    </span>
-                  </DetailField>
-                </div>
-
-                <div className="mt-4">
-                  {confirmRefundId === tx.id ? (
-                    <ConfirmInline
-                      busy={refundingId === tx.id}
-                      confirmLabel={`Refund ${formatUsd(amount)}`}
-                      message={`Credit ${formatUsd(amount)} back to the account this bill payment came from, for ${customerLabel(customer)}? The original bill payment stays on their history and a refund credit is added.`}
-                      onConfirm={() => void handleRefund(tx)}
-                      onCancel={() => setConfirmRefundId(null)}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={refunded}
-                      onClick={() => setConfirmRefundId(tx.id)}
-                      className={smallButtonClass}
-                    >
-                      {refunded ? "Refunded" : "Refund"}
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  <div className="mt-4">
+                    {confirmRefundId === tx.id ? (
+                      <ConfirmInline
+                        busy={refundingId === tx.id}
+                        confirmLabel={`Refund ${formatUsd(amount)}`}
+                        message={`Credit ${formatUsd(amount)} back to the account this bill payment came from, for ${customerLabel(customer)}? The original bill payment stays on their history and a refund credit is added.`}
+                        onConfirm={() => void handleRefund(tx)}
+                        onCancel={() => setConfirmRefundId(null)}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={refunded}
+                        onClick={() => setConfirmRefundId(tx.id)}
+                        className={smallButtonClass}
+                      >
+                        {refunded ? "Refunded" : "Refund"}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Bill payments"
+          />
+        </div>
       )}
 
       <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">

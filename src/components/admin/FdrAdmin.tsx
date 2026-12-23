@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { ErrorBanner, SkeletonRows, SuccessBanner } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
 import { formatUsd } from "../../lib/format";
@@ -92,6 +93,14 @@ export default function FdrAdmin() {
         .includes(term);
     });
   }, [deposits, profileMap, search, statusFilter]);
+
+  const {
+    pageItems: pagedDeposits,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(visibleDeposits, 10, `${search}|${statusFilter}`);
 
   async function runAction(deposit: FdrDeposit, action: FdrAction) {
     setBusy(true);
@@ -217,199 +226,207 @@ export default function FdrAdmin() {
           }
         />
       ) : (
-        <ul className="mt-4 space-y-3">
-          {visibleDeposits.map((deposit) => {
-            const customer = profileMap.get(deposit.user_id);
-            const isPending = pending?.fdrId === deposit.id;
-            return (
-              <li key={deposit.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-slate-900 dark:text-white">
-                      {customerName(customer)}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                      {customer && customer.full_name
-                        ? customer.email
-                        : "Fixed deposit"}
-                    </p>
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedDeposits.map((deposit) => {
+              const customer = profileMap.get(deposit.user_id);
+              const isPending = pending?.fdrId === deposit.id;
+              return (
+                <li key={deposit.id} className={cardClass}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-900 dark:text-white">
+                        {customerName(customer)}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                        {customer && customer.full_name
+                          ? customer.email
+                          : "Fixed deposit"}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <StatusPill status={deposit.status} />
+                      <span className="text-lg font-extrabold text-slate-900 dark:text-white">
+                        {formatUsd(Number(deposit.principal))}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <StatusPill status={deposit.status} />
-                    <span className="text-lg font-extrabold text-slate-900 dark:text-white">
+
+                  <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <DetailField label="Principal">
                       {formatUsd(Number(deposit.principal))}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <DetailField label="Principal">
-                    {formatUsd(Number(deposit.principal))}
-                  </DetailField>
-                  <DetailField label="Interest rate">
-                    {Number(deposit.interest_rate)}% per year
-                  </DetailField>
-                  <DetailField label="Term">
-                    {deposit.term_months} months
-                  </DetailField>
-                  <DetailField label="Maturity value">
-                    {formatUsd(Number(deposit.maturity_value))}
-                  </DetailField>
-                  <DetailField label="Maturity date">
-                    {formatTxDate(deposit.maturity_date)}
-                  </DetailField>
-                  <DetailField label="Opened">
-                    {formatTxDateTime(deposit.created_at)}
-                  </DetailField>
-                  {deposit.closed_at && (
-                    <DetailField label="Closed">
-                      {formatTxDateTime(deposit.closed_at)}
                     </DetailField>
+                    <DetailField label="Interest rate">
+                      {Number(deposit.interest_rate)}% per year
+                    </DetailField>
+                    <DetailField label="Term">
+                      {deposit.term_months} months
+                    </DetailField>
+                    <DetailField label="Maturity value">
+                      {formatUsd(Number(deposit.maturity_value))}
+                    </DetailField>
+                    <DetailField label="Maturity date">
+                      {formatTxDate(deposit.maturity_date)}
+                    </DetailField>
+                    <DetailField label="Opened">
+                      {formatTxDateTime(deposit.created_at)}
+                    </DetailField>
+                    {deposit.closed_at && (
+                      <DetailField label="Closed">
+                        {formatTxDateTime(deposit.closed_at)}
+                      </DetailField>
+                    )}
+                    {(() => {
+                      const request = paymentRequests.find(
+                        (row) => row.plan_id === deposit.id,
+                      );
+                      return request ? (
+                        <>
+                          <DetailField label="Payment method">
+                            {request.method === "bank"
+                              ? "Bank transfer"
+                              : `Crypto${request.crypto_code ? ` (${request.crypto_code})` : ""}`}
+                          </DetailField>
+                          <DetailField label="Payment reference">
+                            {request.reference}
+                          </DetailField>
+                          <DetailField label="Payment amount">
+                            {formatUsd(Number(request.amount))}
+                          </DetailField>
+                          <DetailField label="Payment status">
+                            {request.status}
+                          </DetailField>
+                        </>
+                      ) : null;
+                    })()}
+                  </div>
+
+                  {deposit.status === "pending_payment" && (
+                    <div className="mt-4">
+                      {reviewPending &&
+                      paymentRequests.some(
+                        (row) =>
+                          row.id === reviewPending.requestId &&
+                          row.plan_id === deposit.id,
+                      ) ? (
+                        <ConfirmInline
+                          danger={!reviewPending.approve}
+                          busy={busy}
+                          confirmLabel={
+                            reviewPending.approve
+                              ? "Approve payment"
+                              : "Reject payment"
+                          }
+                          message={
+                            reviewPending.approve
+                              ? `Approve this payment and activate the fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))}? Its term and maturity date start today.`
+                              : `Reject this payment? The fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))} will be closed and not activated.`
+                          }
+                          onConfirm={() =>
+                            void reviewPayment(deposit, reviewPending.approve)
+                          }
+                          onCancel={() => setReviewPending(null)}
+                        />
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const request = paymentRequests.find(
+                                (row) =>
+                                  row.plan_id === deposit.id &&
+                                  row.status === "pending",
+                              );
+                              if (request)
+                                setReviewPending({
+                                  requestId: request.id,
+                                  approve: true,
+                                });
+                            }}
+                            className={smallPrimaryButtonClass}
+                          >
+                            Approve payment
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const request = paymentRequests.find(
+                                (row) =>
+                                  row.plan_id === deposit.id &&
+                                  row.status === "pending",
+                              );
+                              if (request)
+                                setReviewPending({
+                                  requestId: request.id,
+                                  approve: false,
+                                });
+                            }}
+                            className={smallDangerButtonClass}
+                          >
+                            Reject payment
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   )}
-                  {(() => {
-                    const request = paymentRequests.find(
-                      (row) => row.plan_id === deposit.id,
-                    );
-                    return request ? (
-                      <>
-                        <DetailField label="Payment method">
-                          {request.method === "bank"
-                            ? "Bank transfer"
-                            : `Crypto${request.crypto_code ? ` (${request.crypto_code})` : ""}`}
-                        </DetailField>
-                        <DetailField label="Payment reference">
-                          {request.reference}
-                        </DetailField>
-                        <DetailField label="Payment amount">
-                          {formatUsd(Number(request.amount))}
-                        </DetailField>
-                        <DetailField label="Payment status">
-                          {request.status}
-                        </DetailField>
-                      </>
-                    ) : null;
-                  })()}
-                </div>
 
-                {deposit.status === "pending_payment" && (
-                  <div className="mt-4">
-                    {reviewPending &&
-                    paymentRequests.some(
-                      (row) =>
-                        row.id === reviewPending.requestId &&
-                        row.plan_id === deposit.id,
-                    ) ? (
-                      <ConfirmInline
-                        danger={!reviewPending.approve}
-                        busy={busy}
-                        confirmLabel={
-                          reviewPending.approve
-                            ? "Approve payment"
-                            : "Reject payment"
-                        }
-                        message={
-                          reviewPending.approve
-                            ? `Approve this payment and activate the fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))}? Its term and maturity date start today.`
-                            : `Reject this payment? The fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))} will be closed and not activated.`
-                        }
-                        onConfirm={() =>
-                          void reviewPayment(deposit, reviewPending.approve)
-                        }
-                        onCancel={() => setReviewPending(null)}
-                      />
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const request = paymentRequests.find(
-                              (row) =>
-                                row.plan_id === deposit.id &&
-                                row.status === "pending",
-                            );
-                            if (request)
-                              setReviewPending({
-                                requestId: request.id,
-                                approve: true,
-                              });
-                          }}
-                          className={smallPrimaryButtonClass}
-                        >
-                          Approve payment
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const request = paymentRequests.find(
-                              (row) =>
-                                row.plan_id === deposit.id &&
-                                row.status === "pending",
-                            );
-                            if (request)
-                              setReviewPending({
-                                requestId: request.id,
-                                approve: false,
-                              });
-                          }}
-                          className={smallDangerButtonClass}
-                        >
-                          Reject payment
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {deposit.status === "active" && (
-                  <div className="mt-4">
-                    {isPending && pending ? (
-                      <ConfirmInline
-                        danger={pending.action !== "mature"}
-                        busy={busy}
-                        confirmLabel={confirmLabels[pending.action]}
-                        message={confirmMessage(deposit, pending.action)}
-                        onConfirm={() =>
-                          void runAction(deposit, pending.action)
-                        }
-                        onCancel={() => setPending(null)}
-                      />
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPending({ fdrId: deposit.id, action: "mature" })
+                  {deposit.status === "active" && (
+                    <div className="mt-4">
+                      {isPending && pending ? (
+                        <ConfirmInline
+                          danger={pending.action !== "mature"}
+                          busy={busy}
+                          confirmLabel={confirmLabels[pending.action]}
+                          message={confirmMessage(deposit, pending.action)}
+                          onConfirm={() =>
+                            void runAction(deposit, pending.action)
                           }
-                          className={smallButtonClass}
-                        >
-                          Mature and pay out
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPending({ fdrId: deposit.id, action: "break" })
-                          }
-                          className={smallButtonClass}
-                        >
-                          Break early, refund principal
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPending({ fdrId: deposit.id, action: "cancel" })
-                          }
-                          className={smallDangerButtonClass}
-                        >
-                          Cancel, refund principal
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                          onCancel={() => setPending(null)}
+                        />
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPending({ fdrId: deposit.id, action: "mature" })
+                            }
+                            className={smallButtonClass}
+                          >
+                            Mature and pay out
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPending({ fdrId: deposit.id, action: "break" })
+                            }
+                            className={smallButtonClass}
+                          >
+                            Break early, refund principal
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPending({ fdrId: deposit.id, action: "cancel" })
+                            }
+                            className={smallDangerButtonClass}
+                          >
+                            Cancel, refund principal
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="FDR deposits"
+          />
+        </div>
       )}
     </div>
   );

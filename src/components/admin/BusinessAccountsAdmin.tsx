@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { BriefcaseBusiness, Loader2 } from "lucide-react";
 import {
   ErrorBanner,
@@ -158,6 +159,14 @@ export default function BusinessAccountsAdmin() {
     });
   }, [accounts, statusFilter, search, profilesById]);
 
+  const {
+    pageItems: pagedAccounts,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(visibleAccounts, 10, `${search}|${statusFilter}`);
+
   async function handleStatusChange(
     account: AdminBusinessAccount,
     status: BusinessStatus,
@@ -286,128 +295,136 @@ export default function BusinessAccountsAdmin() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-3">
-          {visibleAccounts.map((account) => {
-            const owner = profilesById.get(account.user_id);
-            const busy = busyId === account.id;
-            return (
-              <li key={account.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {account.business_name}
-                    </p>
-                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-                      Owner:{" "}
-                      {owner ? customerLabel(owner) : "Unknown customer"}
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedAccounts.map((account) => {
+              const owner = profilesById.get(account.user_id);
+              const busy = busyId === account.id;
+              return (
+                <li key={account.id} className={cardClass}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {account.business_name}
+                      </p>
+                      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                        Owner:{" "}
+                        {owner ? customerLabel(owner) : "Unknown customer"}
                       
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Opened {formatTxDateTime(account.created_at)}
-                      {account.updated_at !== account.created_at
-                        ? ` · Updated ${formatTxDateTime(account.updated_at)}`
-                        : ""}
-                    </p>
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        Opened {formatTxDateTime(account.created_at)}
+                        {account.updated_at !== account.created_at
+                          ? ` · Updated ${formatTxDateTime(account.updated_at)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <StatusPill status={account.status} />
                   </div>
-                  <StatusPill status={account.status} />
-                </div>
 
-                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                  <div>
-                    <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Business type
-                    </dt>
-                    <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
-                      {account.business_type || "Not provided"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Registration number
-                    </dt>
-                    <dd className="mt-1 break-all font-semibold text-slate-900 dark:text-white">
-                      {account.registration_number || "Not provided"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Monthly volume
-                    </dt>
-                    <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
-                      {account.monthly_volume || "Not provided"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Linked account ID
-                    </dt>
-                    <dd className="mt-1 break-all font-mono text-xs font-semibold text-slate-900 dark:text-white">
-                      {account.account_id || "Not linked yet"}
-                    </dd>
-                  </div>
-                </dl>
+                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Business type
+                      </dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
+                        {account.business_type || "Not provided"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Registration number
+                      </dt>
+                      <dd className="mt-1 break-all font-semibold text-slate-900 dark:text-white">
+                        {account.registration_number || "Not provided"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Monthly volume
+                      </dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
+                        {account.monthly_volume || "Not provided"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Linked account ID
+                      </dt>
+                      <dd className="mt-1 break-all font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                        {account.account_id || "Not linked yet"}
+                      </dd>
+                    </div>
+                  </dl>
 
-                {confirmSuspendId === account.id ? (
-                  <div className="mt-4">
-                    <ConfirmInline
-                      message={`Suspend ${account.business_name}? The owner will be notified and the account will stay suspended until you activate it again.`}
-                      confirmLabel="Suspend account"
-                      danger
-                      busy={busy}
-                      onConfirm={() =>
-                        void handleStatusChange(account, "suspended")
-                      }
-                      onCancel={() => setConfirmSuspendId(null)}
-                    />
-                  </div>
-                ) : (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {account.status !== "active" && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void handleStatusChange(account, "active")
+                  {confirmSuspendId === account.id ? (
+                    <div className="mt-4">
+                      <ConfirmInline
+                        message={`Suspend ${account.business_name}? The owner will be notified and the account will stay suspended until you activate it again.`}
+                        confirmLabel="Suspend account"
+                        danger
+                        busy={busy}
+                        onConfirm={() =>
+                          void handleStatusChange(account, "suspended")
                         }
-                        className={`${chipClass} bg-teal-600 text-white shadow-sm hover:bg-teal-700`}
-                      >
-                        {busy && (
-                          <Loader2
-                            className="mr-2 h-4 w-4 animate-spin"
-                            aria-hidden
-                          />
-                        )}
-                        Activate
-                      </button>
-                    )}
-                    {account.status !== "pending" && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          void handleStatusChange(account, "pending")
-                        }
-                        className={`${chipClass} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
-                      >
-                        Set pending
-                      </button>
-                    )}
-                    {account.status !== "suspended" && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setConfirmSuspendId(account.id)}
-                        className={`${chipClass} bg-rose-600 text-white shadow-sm hover:bg-rose-700`}
-                      >
-                        Suspend
-                      </button>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                        onCancel={() => setConfirmSuspendId(null)}
+                      />
+                    </div>
+                  ) : (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {account.status !== "active" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void handleStatusChange(account, "active")
+                          }
+                          className={`${chipClass} bg-teal-600 text-white shadow-sm hover:bg-teal-700`}
+                        >
+                          {busy && (
+                            <Loader2
+                              className="mr-2 h-4 w-4 animate-spin"
+                              aria-hidden
+                            />
+                          )}
+                          Activate
+                        </button>
+                      )}
+                      {account.status !== "pending" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void handleStatusChange(account, "pending")
+                          }
+                          className={`${chipClass} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
+                        >
+                          Set pending
+                        </button>
+                      )}
+                      {account.status !== "suspended" && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setConfirmSuspendId(account.id)}
+                          className={`${chipClass} bg-rose-600 text-white shadow-sm hover:bg-rose-700`}
+                        >
+                          Suspend
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Business accounts"
+          />
+        </div>
       )}
     </div>
   );

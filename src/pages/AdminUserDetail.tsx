@@ -111,7 +111,7 @@ export default function AdminUserDetail() {
           .select("*")
           .eq("user_id", userId)
           .order("created_at", { ascending: false })
-          .limit(10),
+          .limit(1000),
       ]);
       const firstError = [
         rolesRes.error,

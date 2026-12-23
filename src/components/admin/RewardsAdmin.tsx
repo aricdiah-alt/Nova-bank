@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { Gift, Loader2, Users } from "lucide-react";
 import {
   ErrorBanner,
@@ -57,7 +58,7 @@ function signedPoints(points: number): string {
 
 /**
  * Admin view of the rewards ledger and referral codes. Balances are
- * summed from the full ledger; the list below shows the latest 200
+ * summed from the full ledger; the list below shows the latest 1000
  * entries. Point adjustments go through the admin_adjust_rewards
  * database function so the ledger stays the single source of truth.
  */
@@ -93,7 +94,7 @@ export default function RewardsAdmin() {
           .from("rewards")
           .select("*")
           .order("created_at", { ascending: false })
-          .limit(200),
+          .limit(1000),
       ]);
       if (profilesResult.error) throw profilesResult.error;
       if (balanceResult.error) throw balanceResult.error;
@@ -163,6 +164,14 @@ export default function RewardsAdmin() {
       });
   }, [profiles, balances, userSearch]);
 
+  const {
+    pageItems: pagedUsers,
+    page: usersPage,
+    totalPages: usersTotalPages,
+    setPage: setUsersPage,
+    listRef: usersListRef,
+  } = usePagination(visibleUsers, 10, userSearch);
+
   const visibleLedger = useMemo(() => {
     const query = ledgerSearch.trim().toLowerCase();
     if (!query) return ledger;
@@ -179,6 +188,14 @@ export default function RewardsAdmin() {
         .some((value) => value!.toLowerCase().includes(query));
     });
   }, [ledger, ledgerSearch, profilesById]);
+
+  const {
+    pageItems: pagedLedger,
+    page: ledgerPage,
+    totalPages: ledgerTotalPages,
+    setPage: setLedgerPage,
+    listRef: ledgerListRef,
+  } = usePagination(visibleLedger, 10, ledgerSearch);
 
   const selected = selectedId ? profilesById.get(selectedId) : undefined;
   const parsedPoints = Number(pointsInput);
@@ -287,7 +304,7 @@ export default function RewardsAdmin() {
             {formatPoints(ledger.length)}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Latest 200 entries, newest first
+            Latest 1000 entries, newest first
           </p>
         </div>
       </div>
@@ -315,148 +332,156 @@ export default function RewardsAdmin() {
               </p>
             </div>
           ) : (
-            <ul className="mt-4 space-y-3">
-              {visibleUsers.map((profile) => {
-                const balance = balances.get(profile.id) ?? 0;
-                const referred = profile.referral_code
-                  ? (referredCounts.get(
-                      profile.referral_code.trim().toUpperCase(),
-                    ) ?? 0)
-                  : 0;
-                const isSelected = selectedId === profile.id;
-                return (
-                  <li key={profile.id} className={cardClass}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-bold text-slate-900 dark:text-white">
-                          {profile.full_name?.trim() || profile.email}
-                        </p>
-                        {profile.full_name?.trim() && (
-                          <p className="mt-0.5 break-all text-xs text-slate-500 dark:text-slate-400">
-                            {profile.email}
+            <div ref={usersListRef} className="scroll-mt-24">
+              <ul className="mt-4 space-y-3">
+                {pagedUsers.map((profile) => {
+                  const balance = balances.get(profile.id) ?? 0;
+                  const referred = profile.referral_code
+                    ? (referredCounts.get(
+                        profile.referral_code.trim().toUpperCase(),
+                      ) ?? 0)
+                    : 0;
+                  const isSelected = selectedId === profile.id;
+                  return (
+                    <li key={profile.id} className={cardClass}>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-slate-900 dark:text-white">
+                            {profile.full_name?.trim() || profile.email}
                           </p>
-                        )}
-                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                          Referral code:{" "}
-                          <span className="font-bold">
-                            {profile.referral_code || "None yet"}
-                          </span>{" "}
-                          · Referred {formatPoints(referred)}{" "}
-                          {referred === 1 ? "person" : "people"}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xl font-extrabold text-slate-900 dark:text-white">
-                          {formatPoints(balance)} pts
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {formatUsd(balance / 100)} value
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => selectUser(profile)}
-                          aria-expanded={isSelected}
-                          className={`${smallButtonClass} mt-2 border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
-                        >
-                          {isSelected ? "Selected" : "Adjust points"}
-                        </button>
-                      </div>
-                    </div>
-
-                    {isSelected && (
-                      <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
-                        <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
-                          <div>
-                            <label
-                              htmlFor="reward-points"
-                              className={labelClass}
-                            >
-                              Points (use minus to remove)
-                            </label>
-                            <input
-                              id="reward-points"
-                              type="number"
-                              inputMode="numeric"
-                              step="1"
-                              value={pointsInput}
-                              onChange={(event) => {
-                                setPointsInput(event.target.value);
-                                setConfirmAdjust(false);
-                              }}
-                              placeholder="100 or -50"
-                              className={inputClass}
-                            />
-                          </div>
-                          <div>
-                            <label
-                              htmlFor="reward-reason"
-                              className={labelClass}
-                            >
-                              Reason shown to the customer
-                            </label>
-                            <input
-                              id="reward-reason"
-                              type="text"
-                              value={reasonInput}
-                              onChange={(event) => {
-                                setReasonInput(event.target.value);
-                                setConfirmAdjust(false);
-                              }}
-                              placeholder="For example: Referral bonus correction"
-                              className={inputClass}
-                            />
-                          </div>
-                        </div>
-                        {pointsValid && (
-                          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
-                            New balance would be{" "}
+                          {profile.full_name?.trim() && (
+                            <p className="mt-0.5 break-all text-xs text-slate-500 dark:text-slate-400">
+                              {profile.email}
+                            </p>
+                          )}
+                          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                            Referral code:{" "}
                             <span className="font-bold">
-                              {formatPoints(balance + parsedPoints)} pts
-                            </span>
-                            .
+                              {profile.referral_code || "None yet"}
+                            </span>{" "}
+                            · Referred {formatPoints(referred)}{" "}
+                            {referred === 1 ? "person" : "people"}
                           </p>
-                        )}
-                        {confirmAdjust ? (
-                          <div className="mt-3">
-                            <ConfirmInline
-                              message={`Apply ${signedPoints(parsedPoints)} points to ${customerLabel(profile)}?`}
-                              confirmLabel="Apply adjustment"
-                              busy={adjusting}
-                              onConfirm={() => void handleAdjust()}
-                              onCancel={() => setConfirmAdjust(false)}
-                            />
-                          </div>
-                        ) : (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={requestAdjust}
-                              className={primaryButtonClass}
-                            >
-                              Review adjustment
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedId(null)}
-                              className={secondaryButtonClass}
-                            >
-                              Close
-                            </button>
-                          </div>
-                        )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xl font-extrabold text-slate-900 dark:text-white">
+                            {formatPoints(balance)} pts
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {formatUsd(balance / 100)} value
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => selectUser(profile)}
+                            aria-expanded={isSelected}
+                            className={`${smallButtonClass} mt-2 border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
+                          >
+                            {isSelected ? "Selected" : "Adjust points"}
+                          </button>
+                        </div>
                       </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+
+                      {isSelected && (
+                        <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+                          <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+                            <div>
+                              <label
+                                htmlFor="reward-points"
+                                className={labelClass}
+                              >
+                                Points (use minus to remove)
+                              </label>
+                              <input
+                                id="reward-points"
+                                type="number"
+                                inputMode="numeric"
+                                step="1"
+                                value={pointsInput}
+                                onChange={(event) => {
+                                  setPointsInput(event.target.value);
+                                  setConfirmAdjust(false);
+                                }}
+                                placeholder="100 or -50"
+                                className={inputClass}
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="reward-reason"
+                                className={labelClass}
+                              >
+                                Reason shown to the customer
+                              </label>
+                              <input
+                                id="reward-reason"
+                                type="text"
+                                value={reasonInput}
+                                onChange={(event) => {
+                                  setReasonInput(event.target.value);
+                                  setConfirmAdjust(false);
+                                }}
+                                placeholder="For example: Referral bonus correction"
+                                className={inputClass}
+                              />
+                            </div>
+                          </div>
+                          {pointsValid && (
+                            <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+                              New balance would be{" "}
+                              <span className="font-bold">
+                                {formatPoints(balance + parsedPoints)} pts
+                              </span>
+                              .
+                            </p>
+                          )}
+                          {confirmAdjust ? (
+                            <div className="mt-3">
+                              <ConfirmInline
+                                message={`Apply ${signedPoints(parsedPoints)} points to ${customerLabel(profile)}?`}
+                                confirmLabel="Apply adjustment"
+                                busy={adjusting}
+                                onConfirm={() => void handleAdjust()}
+                                onCancel={() => setConfirmAdjust(false)}
+                              />
+                            </div>
+                          ) : (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={requestAdjust}
+                                className={primaryButtonClass}
+                              >
+                                Review adjustment
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedId(null)}
+                                className={secondaryButtonClass}
+                              >
+                                Close
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <Pagination
+                page={usersPage}
+                totalPages={usersTotalPages}
+                onPageChange={setUsersPage}
+                label="Reward customers"
+              />
+            </div>
           )}
 
           <h3 className="mt-8 text-lg font-extrabold text-slate-900 dark:text-white">
             Rewards ledger
           </h3>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            The latest 200 point movements across all customers.
+            The latest 1000 point movements across all customers.
           </p>
           <div className="mt-3">
             <SearchBox
@@ -477,39 +502,47 @@ export default function RewardsAdmin() {
               </p>
             </div>
           ) : (
-            <ul className="mt-4 space-y-3">
-              {visibleLedger.map((entry) => {
-                const profile = profilesById.get(entry.user_id);
-                return (
-                  <li
-                    key={entry.id}
-                    className={`${cardClass} flex flex-wrap items-start justify-between gap-3`}
-                  >
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-900 dark:text-white">
-                        {profile ? customerLabel(profile) : "Unknown customer"}
-                      </p>
-                      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-                        {entry.reason}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        {formatTxDateTime(entry.created_at)}
-                        {entry.reference ? ` · Ref ${entry.reference}` : ""}
-                      </p>
-                    </div>
-                    <p
-                      className={`shrink-0 text-lg font-extrabold ${
-                        entry.points >= 0
-                          ? "text-teal-700 dark:text-teal-300"
-                          : "text-rose-600 dark:text-rose-400"
-                      }`}
+            <div ref={ledgerListRef} className="scroll-mt-24">
+              <ul className="mt-4 space-y-3">
+                {pagedLedger.map((entry) => {
+                  const profile = profilesById.get(entry.user_id);
+                  return (
+                    <li
+                      key={entry.id}
+                      className={`${cardClass} flex flex-wrap items-start justify-between gap-3`}
                     >
-                      {signedPoints(entry.points)} pts
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          {profile ? customerLabel(profile) : "Unknown customer"}
+                        </p>
+                        <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                          {entry.reason}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                          {formatTxDateTime(entry.created_at)}
+                          {entry.reference ? ` · Ref ${entry.reference}` : ""}
+                        </p>
+                      </div>
+                      <p
+                        className={`shrink-0 text-lg font-extrabold ${
+                          entry.points >= 0
+                            ? "text-teal-700 dark:text-teal-300"
+                            : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {signedPoints(entry.points)} pts
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+              <Pagination
+                page={ledgerPage}
+                totalPages={ledgerTotalPages}
+                onPageChange={setLedgerPage}
+                label="Rewards ledger"
+              />
+            </div>
           )}
           {adjusting && (
             <p className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">

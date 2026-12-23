@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Pagination, usePagination } from "./Pagination";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   ErrorBanner,
@@ -112,6 +113,14 @@ export default function LoanPlansAdmin() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<LoanPlan | null>(null);
+
+  const {
+    pageItems: pagedPlans,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(plans ?? [], 10);
 
   const loadPlans = useCallback(async () => {
     setLoading(true);
@@ -523,148 +532,156 @@ export default function LoanPlansAdmin() {
           </p>
         </div>
       ) : plans ? (
-        <ul className="grid gap-4 lg:grid-cols-2">
-          {plans.map((plan) => {
-            const busy =
-              busyKey === `toggle-${plan.id}` ||
-              busyKey === `delete-${plan.id}`;
-            return (
-              <li
-                key={plan.id}
-                className={`min-w-0 rounded-3xl border bg-white p-5 shadow-sm dark:bg-slate-900 ${
-                  plan.is_active
-                    ? "border-slate-200 dark:border-slate-800"
-                    : "border-dashed border-slate-300 opacity-80 dark:border-slate-700"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-extrabold text-slate-900 dark:text-slate-100">
-                      {plan.name}
-                    </p>
-                    <p className="truncate text-sm text-slate-500 dark:text-slate-400">
-                      {plan.description?.trim() || "No description"}
-                    </p>
-                  </div>
-                  <span
-                    className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-wide uppercase ${
-                      plan.is_active
-                        ? "bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300"
-                        : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                    }`}
-                  >
-                    {plan.is_active ? "Active" : "Inactive"}
-                  </span>
-                </div>
-                <p className="mt-4 text-3xl font-extrabold text-slate-900 dark:text-slate-100">
-                  {Number(plan.interest_rate).toLocaleString("en-US", {
-                    maximumFractionDigits: 4,
-                  })}
-                  %
-                  <span className="ml-2 align-middle text-sm font-bold text-slate-500 dark:text-slate-400">
-                    {plan.calculation_method === "amortized"
-                      ? "amortized"
-                      : "flat rate"}
-                  </span>
-                </p>
-                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-slate-500 dark:text-slate-400">
-                      Duration
-                    </dt>
-                    <dd className="font-bold text-slate-800 dark:text-slate-100">
-                      {plan.duration_months} months
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500 dark:text-slate-400">
-                      Currency
-                    </dt>
-                    <dd className="font-bold text-slate-800 dark:text-slate-100">
-                      {plan.currency}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500 dark:text-slate-400">
-                      Minimum
-                    </dt>
-                    <dd className="font-bold break-words text-slate-800 dark:text-slate-100">
-                      {formatPlanMoney(Number(plan.min_amount), plan.currency)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate-500 dark:text-slate-400">
-                      Maximum
-                    </dt>
-                    <dd className="font-bold break-words text-slate-800 dark:text-slate-100">
-                      {formatPlanMoney(Number(plan.max_amount), plan.currency)}
-                    </dd>
-                  </div>
-                </dl>
-
-                {confirmDelete?.id === plan.id ? (
-                  <div className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 dark:bg-rose-950">
-                    <p className="text-sm font-bold text-rose-800 dark:text-rose-200">
-                      Delete {plan.name}? It will disappear from the public
-                      calculator.
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleDelete(plan)}
-                        className={`${smallButtonClass} bg-rose-600 text-white hover:bg-rose-700`}
-                      >
-                        {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                        Yes, delete
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setConfirmDelete(null)}
-                        className={`${smallButtonClass} bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800`}
-                      >
-                        Keep plan
-                      </button>
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="grid gap-4 lg:grid-cols-2">
+            {pagedPlans.map((plan) => {
+              const busy =
+                busyKey === `toggle-${plan.id}` ||
+                busyKey === `delete-${plan.id}`;
+              return (
+                <li
+                  key={plan.id}
+                  className={`min-w-0 rounded-3xl border bg-white p-5 shadow-sm dark:bg-slate-900 ${
+                    plan.is_active
+                      ? "border-slate-200 dark:border-slate-800"
+                      : "border-dashed border-slate-300 opacity-80 dark:border-slate-700"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-extrabold text-slate-900 dark:text-slate-100">
+                        {plan.name}
+                      </p>
+                      <p className="truncate text-sm text-slate-500 dark:text-slate-400">
+                        {plan.description?.trim() || "No description"}
+                      </p>
                     </div>
-                  </div>
-                ) : (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => openEdit(plan)}
-                      className={`${smallButtonClass} bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-300 dark:hover:bg-violet-900`}
-                    >
-                      <Pencil className="h-4 w-4" /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void toggleActive(plan)}
-                      className={`${smallButtonClass} ${
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-wide uppercase ${
                         plan.is_active
-                          ? "bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900"
-                          : "bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
+                          ? "bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300"
+                          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                       }`}
                     >
-                      {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                      {plan.is_active ? "Deactivate" : "Activate"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setConfirmDelete(plan)}
-                      className={`${smallButtonClass} bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900`}
-                    >
-                      <Trash2 className="h-4 w-4" /> Delete
-                    </button>
+                      {plan.is_active ? "Active" : "Inactive"}
+                    </span>
                   </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  <p className="mt-4 text-3xl font-extrabold text-slate-900 dark:text-slate-100">
+                    {Number(plan.interest_rate).toLocaleString("en-US", {
+                      maximumFractionDigits: 4,
+                    })}
+                    %
+                    <span className="ml-2 align-middle text-sm font-bold text-slate-500 dark:text-slate-400">
+                      {plan.calculation_method === "amortized"
+                        ? "amortized"
+                        : "flat rate"}
+                    </span>
+                  </p>
+                  <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">
+                        Duration
+                      </dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
+                        {plan.duration_months} months
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">
+                        Currency
+                      </dt>
+                      <dd className="font-bold text-slate-800 dark:text-slate-100">
+                        {plan.currency}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">
+                        Minimum
+                      </dt>
+                      <dd className="font-bold break-words text-slate-800 dark:text-slate-100">
+                        {formatPlanMoney(Number(plan.min_amount), plan.currency)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500 dark:text-slate-400">
+                        Maximum
+                      </dt>
+                      <dd className="font-bold break-words text-slate-800 dark:text-slate-100">
+                        {formatPlanMoney(Number(plan.max_amount), plan.currency)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {confirmDelete?.id === plan.id ? (
+                    <div className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 dark:bg-rose-950">
+                      <p className="text-sm font-bold text-rose-800 dark:text-rose-200">
+                        Delete {plan.name}? It will disappear from the public
+                        calculator.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDelete(plan)}
+                          className={`${smallButtonClass} bg-rose-600 text-white hover:bg-rose-700`}
+                        >
+                          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                          Yes, delete
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setConfirmDelete(null)}
+                          className={`${smallButtonClass} bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800`}
+                        >
+                          Keep plan
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => openEdit(plan)}
+                        className={`${smallButtonClass} bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-300 dark:hover:bg-violet-900`}
+                      >
+                        <Pencil className="h-4 w-4" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void toggleActive(plan)}
+                        className={`${smallButtonClass} ${
+                          plan.is_active
+                            ? "bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900"
+                            : "bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
+                        }`}
+                      >
+                        {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                        {plan.is_active ? "Deactivate" : "Activate"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDelete(plan)}
+                        className={`${smallButtonClass} bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900`}
+                      >
+                        <Trash2 className="h-4 w-4" /> Delete
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Loan plans"
+          />
+        </div>
       ) : null}
     </div>
   );

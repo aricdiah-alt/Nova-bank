@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import {
   ErrorBanner,
@@ -153,6 +154,14 @@ export default function IdVerificationAdmin() {
     });
   }, [records, statusFilter, search, profilesById]);
 
+  const {
+    pageItems: pagedRecords,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(visibleRecords, 10, `${search}|${statusFilter}`);
+
   function toggleReveal(id: string) {
     setRevealedIds((current) => {
       const next = new Set(current);
@@ -258,165 +267,173 @@ export default function IdVerificationAdmin() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-3">
-          {visibleRecords.map((record) => {
-            const profile = profilesById.get(record.user_id);
-            const revealed = revealedIds.has(record.id);
-            const confirming =
-              pendingReview?.id === record.id ? pendingReview.status : null;
-            return (
-              <li key={record.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {record.legal_name}
-                    </p>
-                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-                      {profile ? customerLabel(profile) : "Unknown customer"}
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedRecords.map((record) => {
+              const profile = profilesById.get(record.user_id);
+              const revealed = revealedIds.has(record.id);
+              const confirming =
+                pendingReview?.id === record.id ? pendingReview.status : null;
+              return (
+                <li key={record.id} className={cardClass}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {record.legal_name}
+                      </p>
+                      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                        {profile ? customerLabel(profile) : "Unknown customer"}
                       
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        Submitted {formatTxDateTime(record.created_at)}
+                        {record.reviewed_at
+                          ? ` · Reviewed ${formatTxDateTime(record.reviewed_at)}`
+                          : record.updated_at !== record.created_at
+                            ? ` · Updated ${formatTxDateTime(record.updated_at)}`
+                            : ""}
+                      </p>
+                    </div>
+                    <StatusPill status={record.status} />
+                  </div>
+
+                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        ID type
+                      </dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
+                        {record.id_type}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        ID number
+                      </dt>
+                      <dd className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="break-all font-mono font-semibold text-slate-900 dark:text-white">
+                          {revealed
+                            ? record.id_number
+                            : maskedIdNumber(record.id_number)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleReveal(record.id)}
+                          aria-pressed={revealed}
+                          aria-label={`${revealed ? "Hide" : "Reveal"} ID number for ${record.legal_name}`}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                          {revealed ? (
+                            <EyeOff className="h-4 w-4" aria-hidden />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden />
+                          )}
+                          {revealed ? "Hide" : "Reveal"}
+                        </button>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Date of birth
+                      </dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
+                        {formatDateOfBirth(record.date_of_birth)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {record.admin_note && (
+                    <p className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      <span className="font-bold">Admin note: </span>
+                      {record.admin_note}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Submitted {formatTxDateTime(record.created_at)}
-                      {record.reviewed_at
-                        ? ` · Reviewed ${formatTxDateTime(record.reviewed_at)}`
-                        : record.updated_at !== record.created_at
-                          ? ` · Updated ${formatTxDateTime(record.updated_at)}`
-                          : ""}
-                    </p>
-                  </div>
-                  <StatusPill status={record.status} />
-                </div>
+                  )}
 
-                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                  <div>
-                    <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      ID type
-                    </dt>
-                    <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
-                      {record.id_type}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      ID number
-                    </dt>
-                    <dd className="mt-1 flex flex-wrap items-center gap-2">
-                      <span className="break-all font-mono font-semibold text-slate-900 dark:text-white">
-                        {revealed
-                          ? record.id_number
-                          : maskedIdNumber(record.id_number)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleReveal(record.id)}
-                        aria-pressed={revealed}
-                        aria-label={`${revealed ? "Hide" : "Reveal"} ID number for ${record.legal_name}`}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-200 px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                      >
-                        {revealed ? (
-                          <EyeOff className="h-4 w-4" aria-hidden />
-                        ) : (
-                          <Eye className="h-4 w-4" aria-hidden />
-                        )}
-                        {revealed ? "Hide" : "Reveal"}
-                      </button>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Date of birth
-                    </dt>
-                    <dd className="mt-1 font-semibold text-slate-900 dark:text-white">
-                      {formatDateOfBirth(record.date_of_birth)}
-                    </dd>
-                  </div>
-                </dl>
-
-                {record.admin_note && (
-                  <p className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                    <span className="font-bold">Admin note: </span>
-                    {record.admin_note}
-                  </p>
-                )}
-
-                <div className="mt-4">
-                  <label htmlFor={`id-note-${record.id}`} className={labelClass}>
-                    Note for this decision (optional)
-                  </label>
-                  <input
-                    id={`id-note-${record.id}`}
-                    type="text"
-                    value={notes[record.id] ?? ""}
-                    onChange={(event) => {
-                      setNotes((current) => ({
-                        ...current,
-                        [record.id]: event.target.value,
-                      }));
-                      setPendingReview(null);
-                    }}
-                    placeholder="For example: Details match the account profile"
-                    className={inputClass}
-                  />
-                </div>
-
-                {confirming ? (
-                  <div className="mt-3">
-                    <ConfirmInline
-                      message={`${confirming === "approved" ? "Approve" : "Reject"} ID verification for ${record.legal_name}?`}
-                      confirmLabel={
-                        confirming === "approved"
-                          ? "Approve verification"
-                          : "Reject verification"
-                      }
-                      danger={confirming === "rejected"}
-                      busy={reviewingId === record.id}
-                      onConfirm={() => void handleReview(record, confirming)}
-                      onCancel={() => setPendingReview(null)}
+                  <div className="mt-4">
+                    <label htmlFor={`id-note-${record.id}`} className={labelClass}>
+                      Note for this decision (optional)
+                    </label>
+                    <input
+                      id={`id-note-${record.id}`}
+                      type="text"
+                      value={notes[record.id] ?? ""}
+                      onChange={(event) => {
+                        setNotes((current) => ({
+                          ...current,
+                          [record.id]: event.target.value,
+                        }));
+                        setPendingReview(null);
+                      }}
+                      placeholder="For example: Details match the account profile"
+                      className={inputClass}
                     />
                   </div>
-                ) : (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={
-                        reviewingId === record.id ||
-                        record.status === "approved"
-                      }
-                      onClick={() =>
-                        setPendingReview({ id: record.id, status: "approved" })
-                      }
-                      className={`${chipClass} bg-teal-600 text-white shadow-sm hover:bg-teal-700`}
-                    >
-                      {reviewingId === record.id && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+
+                  {confirming ? (
+                    <div className="mt-3">
+                      <ConfirmInline
+                        message={`${confirming === "approved" ? "Approve" : "Reject"} ID verification for ${record.legal_name}?`}
+                        confirmLabel={
+                          confirming === "approved"
+                            ? "Approve verification"
+                            : "Reject verification"
+                        }
+                        danger={confirming === "rejected"}
+                        busy={reviewingId === record.id}
+                        onConfirm={() => void handleReview(record, confirming)}
+                        onCancel={() => setPendingReview(null)}
+                      />
+                    </div>
+                  ) : (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={
+                          reviewingId === record.id ||
+                          record.status === "approved"
+                        }
+                        onClick={() =>
+                          setPendingReview({ id: record.id, status: "approved" })
+                        }
+                        className={`${chipClass} bg-teal-600 text-white shadow-sm hover:bg-teal-700`}
+                      >
+                        {reviewingId === record.id && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                        )}
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          reviewingId === record.id ||
+                          record.status === "rejected"
+                        }
+                        onClick={() =>
+                          setPendingReview({ id: record.id, status: "rejected" })
+                        }
+                        className={`${chipClass} bg-rose-600 text-white shadow-sm hover:bg-rose-700`}
+                      >
+                        Reject
+                      </button>
+                      {record.status !== "pending" && (
+                        <p className="flex min-h-11 items-center text-xs text-slate-500 dark:text-slate-400">
+                          Already {record.status}. Choosing the other decision
+                          will change it.
+                        </p>
                       )}
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      disabled={
-                        reviewingId === record.id ||
-                        record.status === "rejected"
-                      }
-                      onClick={() =>
-                        setPendingReview({ id: record.id, status: "rejected" })
-                      }
-                      className={`${chipClass} bg-rose-600 text-white shadow-sm hover:bg-rose-700`}
-                    >
-                      Reject
-                    </button>
-                    {record.status !== "pending" && (
-                      <p className="flex min-h-11 items-center text-xs text-slate-500 dark:text-slate-400">
-                        Already {record.status}. Choosing the other decision
-                        will change it.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="ID verification records"
+          />
+        </div>
       )}
     </div>
   );

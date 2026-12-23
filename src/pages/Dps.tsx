@@ -1,3 +1,4 @@
+import { Pagination, usePagination } from "../components/Pagination";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -166,6 +167,10 @@ export default function Dps() {
     kind: ConfirmKind;
   } | null>(null);
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(plans);
+
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -697,8 +702,8 @@ export default function Dps() {
           </p>
         </div>
       ) : (
-        <div className="mt-7 space-y-5">
-          {plans.map((plan) => {
+        <div ref={listRef} className="mt-7 scroll-mt-24 space-y-5">
+          {pageItems.map((plan) => {
             const monthly = Number(plan.monthly_amount);
             const accumulated = Number(plan.accumulated);
             const maturity = projectedMaturity(
@@ -929,6 +934,12 @@ export default function Dps() {
               </section>
             );
           })}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="DPS plans"
+          />
         </div>
       )}
     </div>

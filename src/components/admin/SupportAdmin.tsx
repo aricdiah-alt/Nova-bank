@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Pagination, usePagination } from "../Pagination";
 import { ChevronDown, Loader2, LifeBuoy } from "lucide-react";
 import {
   ErrorBanner,
@@ -140,6 +141,14 @@ export default function SupportAdmin() {
     });
   }, [tickets, statusFilter, search, profilesById]);
 
+  const {
+    pageItems: pagedTickets,
+    page,
+    totalPages,
+    setPage,
+    listRef,
+  } = usePagination(visibleTickets, 10, `${search}|${statusFilter}`);
+
   function toggleTicket(ticket: AdminSupportTicket) {
     setActionError(null);
     setConfirmClose(false);
@@ -270,166 +279,174 @@ export default function SupportAdmin() {
           </p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-3">
-          {visibleTickets.map((ticket) => {
-            const profile = profilesById.get(ticket.user_id);
-            const isSelected = selectedId === ticket.id;
-            return (
-              <li key={ticket.id} className={cardClass}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-slate-900 dark:text-white">
-                      {ticket.subject}
-                    </p>
-                    <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-                      {profile ? customerLabel(profile) : "Unknown customer"}
+        <div ref={listRef} className="scroll-mt-24">
+          <ul className="mt-4 space-y-3">
+            {pagedTickets.map((ticket) => {
+              const profile = profilesById.get(ticket.user_id);
+              const isSelected = selectedId === ticket.id;
+              return (
+                <li key={ticket.id} className={cardClass}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        {ticket.subject}
+                      </p>
+                      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+                        {profile ? customerLabel(profile) : "Unknown customer"}
                       
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      {ticket.category} · Opened{" "}
-                      {formatTxDateTime(ticket.created_at)}
-                      {ticket.updated_at !== ticket.created_at
-                        ? ` · Updated ${formatTxDateTime(ticket.updated_at)}`
-                        : ""}
-                    </p>
-                  </div>
-                  <StatusPill status={ticket.status} />
-                </div>
-
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
-                  {ticket.message}
-                </p>
-
-                {ticket.admin_reply && (
-                  <div className="mt-3 rounded-2xl bg-violet-50 px-4 py-3 dark:bg-violet-500/10">
-                    <p className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
-                      Your reply
-                      {ticket.replied_at
-                        ? ` · ${formatTxDateTime(ticket.replied_at)}`
-                        : ""}
-                    </p>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
-                      {ticket.admin_reply}
-                    </p>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => toggleTicket(ticket)}
-                  aria-expanded={isSelected}
-                  className={`${chipClass} mt-3 border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
-                >
-                  {isSelected ? "Close reply form" : "Reply and update status"}
-                  <ChevronDown
-                    className={`h-4 w-4 transition ${isSelected ? "rotate-180" : ""}`}
-                    aria-hidden
-                  />
-                </button>
-
-                {isSelected && (
-                  <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
-                    <label htmlFor={`support-reply-${ticket.id}`} className={labelClass}>
-                      Reply to the customer
-                    </label>
-                    <textarea
-                      id={`support-reply-${ticket.id}`}
-                      value={replyDraft}
-                      onChange={(event) => setReplyDraft(event.target.value)}
-                      rows={4}
-                      placeholder="Write a helpful reply. The customer will see it on their support page."
-                      className={`${inputClass} min-h-28 resize-y`}
-                    />
-                    <div className="mt-3 grid gap-3 sm:grid-cols-[220px_1fr] sm:items-end">
-                      <div>
-                        <label
-                          htmlFor={`support-status-${ticket.id}`}
-                          className={labelClass}
-                        >
-                          Ticket status
-                        </label>
-                        <select
-                          id={`support-status-${ticket.id}`}
-                          value={statusDraft}
-                          onChange={(event) =>
-                            setStatusDraft(event.target.value as TicketStatus)
-                          }
-                          className={inputClass}
-                        >
-                          {STATUS_FILTERS.filter(
-                            (filter) => filter.value !== "all",
-                          ).map((filter) => (
-                            <option key={filter.value} value={filter.value}>
-                              {filter.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={saving}
-                          onClick={() => handleSave(ticket)}
-                          className={primaryButtonClass}
-                        >
-                          {saving && (
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                          )}
-                          Save reply
-                        </button>
-                        <button
-                          type="button"
-                          disabled={saving}
-                          onClick={() => setSelectedId(null)}
-                          className={secondaryButtonClass}
-                        >
-                          Cancel
-                        </button>
-                      </div>
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {ticket.category} · Opened{" "}
+                        {formatTxDateTime(ticket.created_at)}
+                        {ticket.updated_at !== ticket.created_at
+                          ? ` · Updated ${formatTxDateTime(ticket.updated_at)}`
+                          : ""}
+                      </p>
                     </div>
+                    <StatusPill status={ticket.status} />
+                  </div>
 
-                    <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Quick status
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {(["in_progress", "resolved", "closed"] as TicketStatus[])
-                        .filter((status) => status !== ticket.status)
-                        .map((status) => (
+                  <p className="mt-3 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
+                    {ticket.message}
+                  </p>
+
+                  {ticket.admin_reply && (
+                    <div className="mt-3 rounded-2xl bg-violet-50 px-4 py-3 dark:bg-violet-500/10">
+                      <p className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">
+                        Your reply
+                        {ticket.replied_at
+                          ? ` · ${formatTxDateTime(ticket.replied_at)}`
+                          : ""}
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
+                        {ticket.admin_reply}
+                      </p>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => toggleTicket(ticket)}
+                    aria-expanded={isSelected}
+                    className={`${chipClass} mt-3 border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
+                  >
+                    {isSelected ? "Close reply form" : "Reply and update status"}
+                    <ChevronDown
+                      className={`h-4 w-4 transition ${isSelected ? "rotate-180" : ""}`}
+                      aria-hidden
+                    />
+                  </button>
+
+                  {isSelected && (
+                    <div className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
+                      <label htmlFor={`support-reply-${ticket.id}`} className={labelClass}>
+                        Reply to the customer
+                      </label>
+                      <textarea
+                        id={`support-reply-${ticket.id}`}
+                        value={replyDraft}
+                        onChange={(event) => setReplyDraft(event.target.value)}
+                        rows={4}
+                        placeholder="Write a helpful reply. The customer will see it on their support page."
+                        className={`${inputClass} min-h-28 resize-y`}
+                      />
+                      <div className="mt-3 grid gap-3 sm:grid-cols-[220px_1fr] sm:items-end">
+                        <div>
+                          <label
+                            htmlFor={`support-status-${ticket.id}`}
+                            className={labelClass}
+                          >
+                            Ticket status
+                          </label>
+                          <select
+                            id={`support-status-${ticket.id}`}
+                            value={statusDraft}
+                            onChange={(event) =>
+                              setStatusDraft(event.target.value as TicketStatus)
+                            }
+                            className={inputClass}
+                          >
+                            {STATUS_FILTERS.filter(
+                              (filter) => filter.value !== "all",
+                            ).map((filter) => (
+                              <option key={filter.value} value={filter.value}>
+                                {filter.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
                           <button
-                            key={status}
                             type="button"
                             disabled={saving}
-                            onClick={() => handleQuickStatus(ticket, status)}
-                            className={`${chipClass} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
+                            onClick={() => handleSave(ticket)}
+                            className={primaryButtonClass}
                           >
-                            Mark {STATUS_LABELS[status].toLowerCase()}
+                            {saving && (
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                            )}
+                            Save reply
                           </button>
-                        ))}
-                    </div>
-                    {confirmClose && (
-                      <div className="mt-3">
-                        <ConfirmInline
-                          message="Close this ticket? The customer can open a new ticket if they still need help."
-                          confirmLabel="Close ticket"
-                          danger
-                          busy={saving}
-                          onConfirm={() =>
-                            void saveTicket(
-                              ticket,
-                              replyDraft.trim() || ticket.admin_reply || "",
-                              "closed",
-                            )
-                          }
-                          onCancel={() => setConfirmClose(false)}
-                        />
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => setSelectedId(null)}
+                            className={secondaryButtonClass}
+                          >
+                            Cancel
+                          </button>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+
+                      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Quick status
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {(["in_progress", "resolved", "closed"] as TicketStatus[])
+                          .filter((status) => status !== ticket.status)
+                          .map((status) => (
+                            <button
+                              key={status}
+                              type="button"
+                              disabled={saving}
+                              onClick={() => handleQuickStatus(ticket, status)}
+                              className={`${chipClass} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`}
+                            >
+                              Mark {STATUS_LABELS[status].toLowerCase()}
+                            </button>
+                          ))}
+                      </div>
+                      {confirmClose && (
+                        <div className="mt-3">
+                          <ConfirmInline
+                            message="Close this ticket? The customer can open a new ticket if they still need help."
+                            confirmLabel="Close ticket"
+                            danger
+                            busy={saving}
+                            onConfirm={() =>
+                              void saveTicket(
+                                ticket,
+                                replyDraft.trim() || ticket.admin_reply || "",
+                                "closed",
+                              )
+                            }
+                            onCancel={() => setConfirmClose(false)}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Support tickets"
+          />
+        </div>
       )}
     </div>
   );
