@@ -145,7 +145,7 @@ export interface DpsPlan {
   interest_rate: number;
   installments_paid: number;
   accumulated: number;
-  status: "active" | "completed" | "cancelled";
+  status: "pending_payment" | "active" | "completed" | "cancelled";
   next_due_date: string | null;
   created_at: string;
   updated_at: string;
@@ -160,7 +160,7 @@ export interface FdrDeposit {
   term_months: number;
   maturity_date: string;
   maturity_value: number;
-  status: "active" | "closed";
+  status: "pending_payment" | "active" | "closed";
   closed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -387,4 +387,29 @@ export interface NewsletterSubscriber {
   email: string;
   is_active: boolean;
   created_at: string;
+}
+
+/** Phase 17: DPS/FDR external payment awaiting admin approval. */
+export interface PaymentRequest {
+  id: string;
+  user_id: string;
+  kind: "dps" | "fdr";
+  plan_id: string;
+  method: "bank" | "crypto";
+  crypto_code: string | null;
+  amount: number;
+  reference: string;
+  status: "pending" | "approved" | "rejected";
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Phase 17: admin-set bank details shown for plan payments. */
+export interface PaymentBankDetails {
+  bank_name: string;
+  account_name: string;
+  account_number: string;
+  instructions: string;
 }

@@ -24,6 +24,7 @@ import {
   Receipt,
   RefreshCw,
   Search,
+  Settings,
   ShieldAlert,
   Unlock,
   Users,
@@ -38,6 +39,7 @@ import NewsletterAdmin from "../components/NewsletterAdmin";
 import WalletsAdmin from "../components/WalletsAdmin";
 import PaymentLinksAdmin from "../components/admin/PaymentLinksAdmin";
 import BillPaymentsAdmin from "../components/admin/BillPaymentsAdmin";
+import PaymentSettingsAdmin from "../components/admin/PaymentSettingsAdmin";
 import DpsAdmin from "../components/admin/DpsAdmin";
 import FdrAdmin from "../components/admin/FdrAdmin";
 import RewardsAdmin from "../components/admin/RewardsAdmin";
@@ -98,6 +100,7 @@ type AdminTab =
   | "transactions"
   | "payment-links"
   | "bill-payments"
+  | "payment-settings"
   | "dps"
   | "fdr"
   | "rewards"
@@ -157,6 +160,7 @@ const NAV_CATEGORIES: { label: string; tabs: AdminTabItem[] }[] = [
     tabs: [
       { id: "payment-links", label: "Payment links", icon: Link2 },
       { id: "bill-payments", label: "Bill payments", icon: Receipt },
+      { id: "payment-settings", label: "Payment settings", icon: Settings },
     ],
   },
   {
@@ -1670,6 +1674,8 @@ export default function Admin() {
                 <PaymentLinksAdmin />
               ) : tab === "bill-payments" ? (
                 <BillPaymentsAdmin />
+              ) : tab === "payment-settings" ? (
+                <PaymentSettingsAdmin />
               ) : tab === "dps" ? (
                 <DpsAdmin />
               ) : tab === "fdr" ? (

@@ -3,7 +3,7 @@ import { ErrorBanner, SkeletonRows, SuccessBanner } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
 import { formatUsd } from "../../lib/format";
 import { formatTxDate, formatTxDateTime } from "../../lib/banking";
-import type { FdrDeposit } from "../../lib/types";
+import type { FdrDeposit, PaymentRequest } from "../../lib/types";
 import {
   AdminSectionHeader,
   ConfirmInline,
@@ -19,6 +19,7 @@ import {
   setupErrorMessage,
   smallButtonClass,
   smallDangerButtonClass,
+  smallPrimaryButtonClass,
   useProfiles,
 } from "./shared";
 
@@ -45,6 +46,11 @@ export default function FdrAdmin() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [busy, setBusy] = useState(false);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
+  const [reviewPending, setReviewPending] = useState<{
+    requestId: string;
+    approve: boolean;
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,6 +63,12 @@ export default function FdrAdmin() {
         .order("created_at", { ascending: false });
       if (queryError) throw queryError;
       setDeposits((data as FdrDeposit[] | null) ?? []);
+      const { data: requestData } = await supabase
+        .from("payment_requests")
+        .select("*")
+        .eq("kind", "fdr")
+        .order("created_at", { ascending: false });
+      setPaymentRequests((requestData as PaymentRequest[] | null) ?? []);
     } catch (err) {
       setError(setupErrorMessage(err, "Could not load FDR deposits."));
     } finally {
@@ -108,6 +120,37 @@ export default function FdrAdmin() {
     }
   }
 
+  async function reviewPayment(deposit: FdrDeposit, approve: boolean) {
+    const request = paymentRequests.find(
+      (row) => row.plan_id === deposit.id && row.status === "pending",
+    );
+    if (!request) {
+      setError("No pending payment request was found for this deposit.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const { error: rpcError } = await requireSupabase().rpc(
+        "admin_review_plan_payment",
+        { p_request_id: request.id, p_approve: approve },
+      );
+      if (rpcError) throw rpcError;
+      setReviewPending(null);
+      setSuccess(
+        approve
+          ? `Payment approved. The fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))} is now active and its term starts today.`
+          : `Payment rejected. The fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))} was closed and not activated.`,
+      );
+      await load();
+    } catch (err) {
+      setError(setupErrorMessage(err, "Could not review this payment."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function confirmMessage(deposit: FdrDeposit, action: FdrAction): string {
     const customer = customerLabel(profileMap.get(deposit.user_id));
     switch (action) {
@@ -150,6 +193,7 @@ export default function FdrAdmin() {
           label="Filter FDR deposits by status"
           options={[
             { value: "all", label: "All deposits" },
+            { value: "pending_payment", label: "Pending payment" },
             { value: "active", label: "Active" },
             { value: "closed", label: "Closed" },
           ]}
@@ -222,7 +266,99 @@ export default function FdrAdmin() {
                       {formatTxDateTime(deposit.closed_at)}
                     </DetailField>
                   )}
+                  {(() => {
+                    const request = paymentRequests.find(
+                      (row) => row.plan_id === deposit.id,
+                    );
+                    return request ? (
+                      <>
+                        <DetailField label="Payment method">
+                          {request.method === "bank"
+                            ? "Bank transfer"
+                            : `Crypto${request.crypto_code ? ` (${request.crypto_code})` : ""}`}
+                        </DetailField>
+                        <DetailField label="Payment reference">
+                          {request.reference}
+                        </DetailField>
+                        <DetailField label="Payment amount">
+                          {formatUsd(Number(request.amount))}
+                        </DetailField>
+                        <DetailField label="Payment status">
+                          {request.status}
+                        </DetailField>
+                      </>
+                    ) : null;
+                  })()}
                 </div>
+
+                {deposit.status === "pending_payment" && (
+                  <div className="mt-4">
+                    {reviewPending &&
+                    paymentRequests.some(
+                      (row) =>
+                        row.id === reviewPending.requestId &&
+                        row.plan_id === deposit.id,
+                    ) ? (
+                      <ConfirmInline
+                        danger={!reviewPending.approve}
+                        busy={busy}
+                        confirmLabel={
+                          reviewPending.approve
+                            ? "Approve payment"
+                            : "Reject payment"
+                        }
+                        message={
+                          reviewPending.approve
+                            ? `Approve this payment and activate the fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))}? Its term and maturity date start today.`
+                            : `Reject this payment? The fixed deposit for ${customerLabel(profileMap.get(deposit.user_id))} will be closed and not activated.`
+                        }
+                        onConfirm={() =>
+                          void reviewPayment(deposit, reviewPending.approve)
+                        }
+                        onCancel={() => setReviewPending(null)}
+                      />
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const request = paymentRequests.find(
+                              (row) =>
+                                row.plan_id === deposit.id &&
+                                row.status === "pending",
+                            );
+                            if (request)
+                              setReviewPending({
+                                requestId: request.id,
+                                approve: true,
+                              });
+                          }}
+                          className={smallPrimaryButtonClass}
+                        >
+                          Approve payment
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const request = paymentRequests.find(
+                              (row) =>
+                                row.plan_id === deposit.id &&
+                                row.status === "pending",
+                            );
+                            if (request)
+                              setReviewPending({
+                                requestId: request.id,
+                                approve: false,
+                              });
+                          }}
+                          className={smallDangerButtonClass}
+                        >
+                          Reject payment
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {deposit.status === "active" && (
                   <div className="mt-4">

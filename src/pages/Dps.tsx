@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarClock,
   CheckCircle2,
@@ -20,6 +20,8 @@ import {
   parseAmount,
 } from "../lib/banking";
 import type { Account } from "../lib/types";
+import { savePlanDraft } from "../lib/planPayment";
+import { KycChecking, KycPrompt, useKycStatus } from "../components/KycGate";
 import {
   ErrorBanner,
   PageHeader,
@@ -31,7 +33,7 @@ import {
   secondaryButtonClass,
 } from "../components/banking";
 
-type DpsStatus = "active" | "completed" | "cancelled";
+type DpsStatus = "pending_payment" | "active" | "completed" | "cancelled";
 
 interface DpsPlan {
   id: string;
@@ -52,12 +54,14 @@ const DPS_RATE = 0.08;
 const TENURE_OPTIONS = [6, 12, 24, 36];
 
 const STATUS_STYLES: Record<DpsStatus, string> = {
+  pending_payment: "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300",
   active: "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300",
   completed: "bg-teal-50 dark:bg-teal-950 text-teal-700 dark:text-teal-300",
   cancelled: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
 };
 
 const STATUS_LABELS: Record<DpsStatus, string> = {
+  pending_payment: "Pending payment",
   active: "Active",
   completed: "Completed",
   cancelled: "Cancelled",
@@ -131,6 +135,9 @@ type ConfirmKind = "pay" | "cancel";
 
 export default function Dps() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const kyc = useKycStatus();
+  const [kycAttempted, setKycAttempted] = useState(false);
   const [plans, setPlans] = useState<DpsPlan[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,7 +159,7 @@ export default function Dps() {
   );
   const [accountId, setAccountId] = useState("");
   const [createConfirm, setCreateConfirm] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting] = useState(false);
 
   const [confirm, setConfirm] = useState<{
     planId: string;
@@ -222,12 +229,9 @@ export default function Dps() {
     if (estimate.monthly > 100000) {
       return "Monthly installments are capped at $100,000.";
     }
-    if (!sourceAccount) return "Choose the account to pay from.";
+    if (!sourceAccount) return "Choose your payout account.";
     if (sourceAccount.status !== "active") {
-      return `This account is ${sourceAccount.status}, so installments cannot be paid from it right now.`;
-    }
-    if (estimate.monthly > Number(sourceAccount.balance)) {
-      return `Insufficient funds for the first installment. Your ${sourceAccount.account_type} balance is ${formatUsd(Number(sourceAccount.balance))}.`;
+      return `This account is ${sourceAccount.status}, so it cannot be used for this plan right now.`;
     }
     return null;
   }
@@ -247,61 +251,24 @@ export default function Dps() {
       setCreateConfirm(false);
       return;
     }
-    setSubmitting(true);
-    setFormError(null);
-    setNotice(null);
-    const monthly = estimate.monthly;
-    try {
-      const { error: rpcError } = await requireSupabase().rpc(
-        "simulate_withdrawal",
-        {
-          p_account_id: sourceAccount.id,
-          p_amount: monthly,
-          p_description: "DPS installment",
-        },
-      );
-      if (rpcError) throw rpcError;
-    } catch (err) {
-      setFormError(friendlyError(err));
-      setSubmitting(false);
-      return;
-    }
-    // The first installment has been debited at this point. If the plan
-    // record cannot be saved, say so plainly instead of implying success.
-    try {
-      const { error: insertError } = await requireSupabase()
-        .from("dps_plans")
-        .insert({
-          user_id: user.id,
-          account_id: sourceAccount.id,
-          monthly_amount: monthly,
-          tenure_months: tenure,
-          interest_rate: DPS_RATE,
-          installments_paid: 1,
-          accumulated: monthly,
-          status: "active",
-          next_due_date: addMonthsToDateOnly(null, 1),
-        });
-      if (insertError) throw insertError;
-    } catch (err) {
+    // KYC is re-checked at the point of paying, not just on page load.
+    const status = await kyc.refresh();
+    if (status !== "approved") {
+      setKycAttempted(true);
+      setShowForm(false);
       setCreateConfirm(false);
-      setFormError(
-        `Your first installment of ${formatUsd(monthly)} was debited from your ${sourceAccount.account_type} account, but the plan record could not be saved, so no DPS plan was created. Please do not pay again. Contact support with the date and amount so this can be put right.${
-          isMissingTable(err) ? ` ${SETUP_MESSAGE}` : ""
-        }`,
-      );
-      setSubmitting(false);
-      await load();
       return;
     }
-    setAmount("");
-    setCreateConfirm(false);
-    setShowForm(false);
-    setNotice(
-      `DPS plan opened. Your first installment of ${formatUsd(monthly)} has been paid, and the next one is due ${formatTxDate(addMonthsToDateOnly(null, 1))}. Projected maturity value is ${formatUsd(estimate.maturity)}.`,
-    );
-    setSubmitting(false);
-    await load();
+    const draft = savePlanDraft({
+      kind: "dps",
+      accountId: sourceAccount.id,
+      amountDue: estimate.monthly,
+      termMonths: tenure,
+      interestRate: DPS_RATE,
+      title: `DPS plan: ${formatUsd(estimate.monthly)} a month for ${tenure} months`,
+      summary: `First installment due now. Projected maturity value ${formatUsd(estimate.maturity)} at 8% per year. Payouts go to your ${accountLabel(sourceAccount)}.`,
+    });
+    navigate("/app/grow/pay", { state: { draft } });
   }
 
   async function payInstallment(plan: DpsPlan) {
@@ -505,9 +472,10 @@ export default function Dps() {
               Build a lump sum, one month at a time
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-white/90">
-              Choose a monthly amount and a term of 6 to 36 months. Your first
-              installment is paid when you open the plan, then you pay each
-              month from this page. At the end of the term, your installments
+              Choose a monthly amount and a term of 6 to 36 months. You pay
+              your first installment by crypto payment or bank transfer, and
+              the plan activates once we approve your payment. Then you pay
+              each month from this page. At the end of the term, your installments
               are paid back with interest at{" "}
               <strong className="text-amber-300">8% per year</strong>. If you
               cancel early, the installments you have paid in are refunded.
@@ -526,8 +494,22 @@ export default function Dps() {
           type="button"
           disabled={setupNeeded}
           onClick={() => {
-            setShowForm((v) => !v);
-            setCreateConfirm(false);
+            void (async () => {
+              if (showForm) {
+                setShowForm(false);
+                setCreateConfirm(false);
+                return;
+              }
+              const status = await kyc.refresh();
+              if (status !== "approved") {
+                setKycAttempted(true);
+                setShowForm(false);
+                return;
+              }
+              setKycAttempted(false);
+              setShowForm(true);
+              setCreateConfirm(false);
+            })();
           }}
           className={primaryButtonClass}
         >
@@ -536,7 +518,11 @@ export default function Dps() {
         </button>
       </div>
 
-      {showForm && !setupNeeded && (
+      {(kycAttempted || (showForm && !kyc.loading)) && !kyc.approved && (
+        <KycPrompt status={kyc.status} feature="Opening a DPS plan is restricted." />
+      )}
+      {showForm && kyc.loading && <KycChecking />}
+      {showForm && kyc.approved && !setupNeeded && (
         <form
           onSubmit={reviewCreate}
           className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6"
@@ -561,7 +547,7 @@ export default function Dps() {
             </div>
             <div>
               <label htmlFor="dps-account" className={labelClass}>
-                Pay installments from
+                Payout account
               </label>
               <select
                 id="dps-account"
@@ -663,11 +649,13 @@ export default function Dps() {
                 <p className="flex items-start gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
                   <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
                   <span>
-                    Confirm: {formatUsd(estimate.monthly)} will be taken from
-                    your {accountLabel(sourceAccount)} now as your first
-                    installment. You will then pay {formatUsd(estimate.monthly)}{" "}
-                    a month for {tenure - 1} more months, with a projected
-                    maturity value of {formatUsd(estimate.maturity)}.
+                    Next, choose how to pay your first installment of{" "}
+                    {formatUsd(estimate.monthly)}: crypto payment or bank
+                    transfer. Your plan activates once we approve your
+                    payment. You will then pay {formatUsd(estimate.monthly)} a
+                    month for {tenure - 1} more months, with a projected
+                    maturity value of {formatUsd(estimate.maturity)}. Payouts
+                    go to your {accountLabel(sourceAccount)}.
                   </span>
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
@@ -678,7 +666,7 @@ export default function Dps() {
                     className={primaryButtonClass}
                   >
                     {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Confirm and pay first installment
+                    Continue to payment
                   </button>
                   <button
                     type="button"
@@ -919,6 +907,13 @@ export default function Dps() {
                   </div>
                 )}
 
+                {plan.status === "pending_payment" && (
+                  <p className="mt-5 rounded-2xl bg-amber-50 dark:bg-amber-950 px-4 py-3 text-sm font-semibold text-amber-800 dark:text-amber-300">
+                    Pending payment approval. This plan is not active yet and
+                    does not count towards your savings until we approve your
+                    payment.
+                  </p>
+                )}
                 {plan.status === "completed" && (
                   <p className="mt-5 rounded-2xl bg-teal-50 dark:bg-teal-950 px-4 py-3 text-sm font-semibold text-teal-800 dark:text-teal-300">
                     This plan is complete. The maturity payout, including

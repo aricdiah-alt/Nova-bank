@@ -266,6 +266,8 @@ const STATUS_STYLES: Record<string, string> = {
     "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
   pending:
     "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  pending_payment:
+    "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
   open: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
   in_progress:
     "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",

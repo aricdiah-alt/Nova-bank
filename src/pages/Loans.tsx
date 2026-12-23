@@ -12,6 +12,7 @@ import {
   parseAmount,
 } from "../lib/banking";
 import type { Account, Loan, LoanStatus } from "../lib/types";
+import { KycChecking, KycPrompt, useKycStatus } from "../components/KycGate";
 import {
   ErrorBanner,
   PageHeader,
@@ -66,6 +67,8 @@ function scheduleFor(loan: Loan) {
 
 export default function Loans() {
   const { user } = useAuth();
+  const kyc = useKycStatus();
+  const [kycAttempted, setKycAttempted] = useState(false);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,6 +139,12 @@ export default function Loans() {
     event.preventDefault();
     setFormError(null);
     setNotice(null);
+    const kycStatus = await kyc.refresh();
+    if (kycStatus !== "approved") {
+      setKycAttempted(true);
+      setShowForm(false);
+      return;
+    }
     if (!estimate) {
       setFormError("Enter a valid loan amount, for example 5000.");
       return;
@@ -247,7 +256,22 @@ export default function Loans() {
       <div className="mt-6">
         <button
           type="button"
-          onClick={() => setShowForm((v) => !v)}
+          onClick={() => {
+            void (async () => {
+              if (showForm) {
+                setShowForm(false);
+                return;
+              }
+              const kycStatus = await kyc.refresh();
+              if (kycStatus !== "approved") {
+                setKycAttempted(true);
+                setShowForm(false);
+                return;
+              }
+              setKycAttempted(false);
+              setShowForm(true);
+            })();
+          }}
           className={primaryButtonClass}
         >
           <Landmark className="h-4 w-4" />
@@ -255,7 +279,11 @@ export default function Loans() {
         </button>
       </div>
 
-      {showForm && (
+      {(kycAttempted || (showForm && !kyc.loading)) && !kyc.approved && (
+        <KycPrompt status={kyc.status} feature="Applying for a loan is restricted." />
+      )}
+      {showForm && kyc.loading && <KycChecking />}
+      {showForm && kyc.approved && (
         <form
           onSubmit={apply}
           className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6"

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowDownToLine,
   CalendarClock,
@@ -21,6 +21,8 @@ import {
   parseAmount,
 } from "../lib/banking";
 import type { Account } from "../lib/types";
+import { savePlanDraft } from "../lib/planPayment";
+import { KycChecking, KycPrompt, useKycStatus } from "../components/KycGate";
 import {
   ErrorBanner,
   PageHeader,
@@ -32,7 +34,7 @@ import {
   secondaryButtonClass,
 } from "../components/banking";
 
-type FdrStatus = "active" | "closed";
+type FdrStatus = "pending_payment" | "active" | "closed";
 
 interface FdrDeposit {
   id: string;
@@ -134,6 +136,9 @@ type ConfirmKind = "claim" | "break";
 
 export default function Fdr() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const kyc = useKycStatus();
+  const [kycAttempted, setKycAttempted] = useState(false);
   const [deposits, setDeposits] = useState<FdrDeposit[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -157,7 +162,7 @@ export default function Fdr() {
   );
   const [accountId, setAccountId] = useState("");
   const [createConfirm, setCreateConfirm] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting] = useState(false);
 
   const [confirm, setConfirm] = useState<{
     depositId: string;
@@ -233,12 +238,9 @@ export default function Fdr() {
     if (estimate.principal > 100000) {
       return "Fixed deposits are capped at $100,000.";
     }
-    if (!sourceAccount) return "Choose the account to pay from.";
+    if (!sourceAccount) return "Choose your payout account.";
     if (sourceAccount.status !== "active") {
-      return `This account is ${sourceAccount.status}, so a deposit cannot be paid from it right now.`;
-    }
-    if (estimate.principal > Number(sourceAccount.balance)) {
-      return `Insufficient funds for this deposit. Your ${sourceAccount.account_type} balance is ${formatUsd(Number(sourceAccount.balance))}.`;
+      return `This account is ${sourceAccount.status}, so it cannot be used for this deposit right now.`;
     }
     return null;
   }
@@ -258,63 +260,23 @@ export default function Fdr() {
       setCreateConfirm(false);
       return;
     }
-    setSubmitting(true);
-    setFormError(null);
-    setNotice(null);
-    const principal = estimate.principal;
-    const maturityDate = maturityDateFor(selectedTerm.months);
-    const maturityValue = estimate.maturityValue;
-    try {
-      const { error: rpcError } = await requireSupabase().rpc(
-        "simulate_withdrawal",
-        {
-          p_account_id: sourceAccount.id,
-          p_amount: principal,
-          p_description: "FDR deposit",
-        },
-      );
-      if (rpcError) throw rpcError;
-    } catch (err) {
-      setFormError(friendlyError(err));
-      setSubmitting(false);
-      return;
-    }
-    // The deposit amount has been debited at this point. If the deposit
-    // record cannot be saved, say so plainly instead of implying success.
-    try {
-      const { error: insertError } = await requireSupabase()
-        .from("fdr_deposits")
-        .insert({
-          user_id: user.id,
-          account_id: sourceAccount.id,
-          principal,
-          interest_rate: selectedTerm.rate,
-          term_months: selectedTerm.months,
-          maturity_date: maturityDate,
-          maturity_value: maturityValue,
-          status: "active",
-          closed_at: null,
-        });
-      if (insertError) throw insertError;
-    } catch (err) {
+    const status = await kyc.refresh();
+    if (status !== "approved") {
+      setKycAttempted(true);
+      setShowForm(false);
       setCreateConfirm(false);
-      setFormError(
-        `Your deposit of ${formatUsd(principal)} was debited from your ${sourceAccount.account_type} account, but the fixed deposit record could not be saved, so no deposit was opened. Please do not pay again. Contact support with the date and amount so this can be put right.${
-          isMissingTable(err) ? ` ${SETUP_MESSAGE}` : ""
-        }`,
-      );
-      setSubmitting(false);
-      await load();
       return;
     }
-    setAmount("");
-    setCreateConfirm(false);
-    setShowForm(false);
-    setNotice(
-      `Fixed deposit opened. ${formatUsd(principal)} is locked in for ${selectedTerm.months} months at ${(selectedTerm.rate * 100).toFixed(0)}% per year. On ${formatTxDate(maturityDate)} you can claim ${formatUsd(maturityValue)}, including ${formatUsd(estimate.interest)} of interest.`,
-    );
-    setSubmitting(false);
-    await load();
+    const draft = savePlanDraft({
+      kind: "fdr",
+      accountId: sourceAccount.id,
+      amountDue: estimate.principal,
+      termMonths: selectedTerm.months,
+      interestRate: selectedTerm.rate,
+      title: `Fixed deposit: ${formatUsd(estimate.principal)} for ${selectedTerm.months} months`,
+      summary: `${(selectedTerm.rate * 100).toFixed(0)}% per year. Projected maturity value ${formatUsd(estimate.maturityValue)}, paid to your ${accountLabel(sourceAccount)}. The term starts once we approve your payment.`,
+    });
+    navigate("/app/grow/pay", { state: { draft } });
   }
 
   async function closeDeposit(deposit: FdrDeposit, kind: ConfirmKind) {
@@ -418,9 +380,11 @@ export default function Fdr() {
               Higher rates for money you can set aside
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-white/90">
-              Deposit a lump sum for 3 to 24 months. Longer terms earn more,
-              up to <strong className="text-amber-300">12% per year</strong>.
-              At maturity you claim your deposit back with interest. If you
+              Deposit a lump sum for 3 to 24 months, paid by crypto payment
+              or bank transfer. Longer terms earn more, up to{" "}
+              <strong className="text-amber-300">12% per year</strong>. Your
+              deposit activates once we approve your payment, and at maturity
+              you claim it back with interest. If you
               need the money sooner, you can break the deposit early, but the
               interest is forfeited and only your principal is refunded.
             </p>
@@ -438,8 +402,22 @@ export default function Fdr() {
           type="button"
           disabled={setupNeeded}
           onClick={() => {
-            setShowForm((v) => !v);
-            setCreateConfirm(false);
+            void (async () => {
+              if (showForm) {
+                setShowForm(false);
+                setCreateConfirm(false);
+                return;
+              }
+              const status = await kyc.refresh();
+              if (status !== "approved") {
+                setKycAttempted(true);
+                setShowForm(false);
+                return;
+              }
+              setKycAttempted(false);
+              setShowForm(true);
+              setCreateConfirm(false);
+            })();
           }}
           className={primaryButtonClass}
         >
@@ -448,7 +426,11 @@ export default function Fdr() {
         </button>
       </div>
 
-      {showForm && !setupNeeded && (
+      {(kycAttempted || (showForm && !kyc.loading)) && !kyc.approved && (
+        <KycPrompt status={kyc.status} feature="Opening a fixed deposit is restricted." />
+      )}
+      {showForm && kyc.loading && <KycChecking />}
+      {showForm && kyc.approved && !setupNeeded && (
         <form
           onSubmit={reviewCreate}
           className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6"
@@ -473,7 +455,7 @@ export default function Fdr() {
             </div>
             <div>
               <label htmlFor="fdr-account" className={labelClass}>
-                Pay from account
+                Payout account
               </label>
               <select
                 id="fdr-account"
@@ -581,10 +563,11 @@ export default function Fdr() {
                 <p className="flex items-start gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
                   <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
                   <span>
-                    Confirm: {formatUsd(estimate.principal)} will be taken
-                    from your {accountLabel(sourceAccount)} now and locked in
-                    until {formatTxDate(estimate.maturityDate)}. You can then
-                    claim {formatUsd(estimate.maturityValue)}. Breaking the
+                    Next, choose how to pay {formatUsd(estimate.principal)}:
+                    crypto payment or bank transfer. Your deposit activates
+                    once we approve your payment, and the term starts then.
+                    You can later claim {formatUsd(estimate.maturityValue)}{" "}
+                    into your {accountLabel(sourceAccount)}. Breaking the
                     deposit early refunds your principal only, with no
                     interest.
                   </span>
@@ -597,7 +580,7 @@ export default function Fdr() {
                     className={primaryButtonClass}
                   >
                     {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Confirm and open deposit
+                    Continue to payment
                   </button>
                   <button
                     type="button"
@@ -666,10 +649,16 @@ export default function Fdr() {
                       className={`rounded-full px-3 py-1 text-xs font-bold ${
                         deposit.status === "active"
                           ? "bg-violet-50 dark:bg-violet-950 text-violet-700 dark:text-violet-300"
-                          : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                          : deposit.status === "pending_payment"
+                            ? "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                       }`}
                     >
-                      {deposit.status === "active" ? "Active" : "Closed"}
+                      {deposit.status === "active"
+                        ? "Active"
+                        : deposit.status === "pending_payment"
+                          ? "Pending payment"
+                          : "Closed"}
                     </span>
                   </div>
                 </div>
@@ -714,8 +703,10 @@ export default function Fdr() {
                         ? deposit.closed_at
                           ? formatTxDate(deposit.closed_at)
                           : "Closed"
-                        : matured
-                          ? "Ready to claim"
+                        : deposit.status === "pending_payment"
+                          ? "Starts on approval"
+                          : matured
+                            ? "Ready to claim"
                           : remaining === 1
                             ? "1 day"
                             : `${remaining} days`}
@@ -822,6 +813,12 @@ export default function Fdr() {
                   </div>
                 )}
 
+                {deposit.status === "pending_payment" && (
+                  <p className="mt-5 rounded-2xl bg-amber-50 dark:bg-amber-950 px-4 py-3 text-sm font-semibold text-amber-800 dark:text-amber-300">
+                    Pending payment approval. This deposit is not active yet
+                    and the term starts once we approve your payment.
+                  </p>
+                )}
                 {deposit.status === "closed" && (
                   <p className="mt-5 rounded-2xl bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
                     This deposit is closed. The payout was credited to your

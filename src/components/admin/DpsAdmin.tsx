@@ -3,7 +3,7 @@ import { ErrorBanner, SkeletonRows, SuccessBanner } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
 import { formatUsd } from "../../lib/format";
 import { formatTxDate, formatTxDateTime } from "../../lib/banking";
-import type { DpsPlan } from "../../lib/types";
+import type { DpsPlan, PaymentRequest } from "../../lib/types";
 import {
   AdminSectionHeader,
   ConfirmInline,
@@ -50,6 +50,11 @@ export default function DpsAdmin() {
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [adjustForId, setAdjustForId] = useState<string | null>(null);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
+  const [reviewPending, setReviewPending] = useState<{
+    requestId: string;
+    approve: boolean;
+  } | null>(null);
   const [adjustAmount, setAdjustAmount] = useState("");
 
   const load = useCallback(async () => {
@@ -63,6 +68,12 @@ export default function DpsAdmin() {
         .order("created_at", { ascending: false });
       if (queryError) throw queryError;
       setPlans((data as DpsPlan[] | null) ?? []);
+      const { data: requestData } = await supabase
+        .from("payment_requests")
+        .select("*")
+        .eq("kind", "dps")
+        .order("created_at", { ascending: false });
+      setPaymentRequests((requestData as PaymentRequest[] | null) ?? []);
     } catch (err) {
       setError(setupErrorMessage(err, "Could not load DPS plans."));
     } finally {
@@ -140,6 +151,37 @@ export default function DpsAdmin() {
     }
   }
 
+  async function reviewPayment(plan: DpsPlan, approve: boolean) {
+    const request = paymentRequests.find(
+      (row) => row.plan_id === plan.id && row.status === "pending",
+    );
+    if (!request) {
+      setError("No pending payment request was found for this plan.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const { error: rpcError } = await requireSupabase().rpc(
+        "admin_review_plan_payment",
+        { p_request_id: request.id, p_approve: approve },
+      );
+      if (rpcError) throw rpcError;
+      setReviewPending(null);
+      setSuccess(
+        approve
+          ? `Payment approved. The DPS plan for ${customerLabel(profileMap.get(plan.user_id))} is now active with the first installment paid.`
+          : `Payment rejected. The DPS plan for ${customerLabel(profileMap.get(plan.user_id))} was cancelled and not activated.`,
+      );
+      await load();
+    } catch (err) {
+      setError(setupErrorMessage(err, "Could not review this payment."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function confirmMessage(plan: DpsPlan, action: PendingAction): string {
     const customer = customerLabel(profileMap.get(plan.user_id));
     switch (action.action) {
@@ -190,6 +232,7 @@ export default function DpsAdmin() {
           label="Filter DPS plans by status"
           options={[
             { value: "all", label: "All plans" },
+            { value: "pending_payment", label: "Pending payment" },
             { value: "active", label: "Active" },
             { value: "completed", label: "Completed" },
             { value: "cancelled", label: "Cancelled" },
@@ -290,7 +333,99 @@ export default function DpsAdmin() {
                   <DetailField label="Opened">
                     {formatTxDateTime(plan.created_at)}
                   </DetailField>
+                  {(() => {
+                    const request = paymentRequests.find(
+                      (row) => row.plan_id === plan.id,
+                    );
+                    return request ? (
+                      <>
+                        <DetailField label="Payment method">
+                          {request.method === "bank"
+                            ? "Bank transfer"
+                            : `Crypto${request.crypto_code ? ` (${request.crypto_code})` : ""}`}
+                        </DetailField>
+                        <DetailField label="Payment reference">
+                          {request.reference}
+                        </DetailField>
+                        <DetailField label="Payment amount">
+                          {formatUsd(Number(request.amount))}
+                        </DetailField>
+                        <DetailField label="Payment status">
+                          {request.status}
+                        </DetailField>
+                      </>
+                    ) : null;
+                  })()}
                 </div>
+
+                {plan.status === "pending_payment" && (
+                  <div className="mt-4">
+                    {reviewPending &&
+                    paymentRequests.some(
+                      (row) =>
+                        row.id === reviewPending.requestId &&
+                        row.plan_id === plan.id,
+                    ) ? (
+                      <ConfirmInline
+                        danger={!reviewPending.approve}
+                        busy={busy}
+                        confirmLabel={
+                          reviewPending.approve
+                            ? "Approve payment"
+                            : "Reject payment"
+                        }
+                        message={
+                          reviewPending.approve
+                            ? `Approve this payment and activate the DPS plan for ${customerLabel(profileMap.get(plan.user_id))}? The first installment counts as paid and the next is due in one month.`
+                            : `Reject this payment? The DPS plan for ${customerLabel(profileMap.get(plan.user_id))} will be cancelled and not activated.`
+                        }
+                        onConfirm={() =>
+                          void reviewPayment(plan, reviewPending.approve)
+                        }
+                        onCancel={() => setReviewPending(null)}
+                      />
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const request = paymentRequests.find(
+                              (row) =>
+                                row.plan_id === plan.id &&
+                                row.status === "pending",
+                            );
+                            if (request)
+                              setReviewPending({
+                                requestId: request.id,
+                                approve: true,
+                              });
+                          }}
+                          className={smallPrimaryButtonClass}
+                        >
+                          Approve payment
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const request = paymentRequests.find(
+                              (row) =>
+                                row.plan_id === plan.id &&
+                                row.status === "pending",
+                            );
+                            if (request)
+                              setReviewPending({
+                                requestId: request.id,
+                                approve: false,
+                              });
+                          }}
+                          className={smallDangerButtonClass}
+                        >
+                          Reject payment
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {plan.status === "active" && (
                   <div className="mt-4">

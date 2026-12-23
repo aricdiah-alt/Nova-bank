@@ -19,6 +19,11 @@ import Dashboard from "./pages/Dashboard";
 import Cards from "./pages/Cards";
 import Dps from "./pages/Dps";
 import Fdr from "./pages/Fdr";
+import {
+  GrowPayChoose,
+  GrowPayMethod,
+  GrowPaySuccess,
+} from "./pages/GrowPay";
 import FxTools from "./pages/FxTools";
 import History from "./pages/History";
 import IdVerification from "./pages/IdVerification";
@@ -84,6 +89,9 @@ export default function App() {
           <Route path="dps" element={<Dps />} />
           <Route path="fdr" element={<Fdr />} />
           <Route path="loans" element={<Loans />} />
+          <Route path="grow/pay" element={<GrowPayChoose />} />
+          <Route path="grow/pay/success" element={<GrowPaySuccess />} />
+          <Route path="grow/pay/:method" element={<GrowPayMethod />} />
           <Route path="referral" element={<Referral />} />
           <Route path="reward" element={<Reward />} />
           <Route path="business-account" element={<BusinessAccount />} />
