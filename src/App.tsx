@@ -10,6 +10,7 @@ import WalletSend from "./pages/WalletSend";
 import ActionSettings from "./pages/ActionSettings";
 import AddFund from "./pages/AddFund";
 import Admin from "./pages/Admin";
+import AdminUserDetail from "./pages/AdminUserDetail";
 import BulkPayment from "./pages/BulkPayment";
 import BusinessAccount from "./pages/BusinessAccount";
 import AuthPage from "./pages/AuthPage";
@@ -97,6 +98,7 @@ export default function App() {
           <Route path="settings/notifications" element={<Notifications />} />
         </Route>
         <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/users/:userId" element={<AdminUserDetail />} />
         <Route path="/admin/wallets/new" element={<AdminWalletSetup />} />
         <Route
           path="/admin/wallets/:code/edit"

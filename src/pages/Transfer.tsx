@@ -63,7 +63,6 @@ export default function Transfer() {
   const [recipientName, setRecipientName] = useState("");
   const [receiverBank, setReceiverBank] = useState("");
   const [senderName, setSenderName] = useState("");
-  const [country, setCountry] = useState("");
   const [slip, setSlip] = useState<SlipData | null>(null);
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
@@ -197,10 +196,6 @@ export default function Transfer() {
         setFormError("Enter a valid account number.");
         return null;
       }
-      if (!country.trim()) {
-        setFormError("Enter the country.");
-        return null;
-      }
     }
     const value = parseAmount(amount);
     if (value === null) {
@@ -250,7 +245,7 @@ export default function Transfer() {
             p_bank_name: receiverBank.trim(),
             p_account_name: recipientName.trim(),
             p_account_number: destinationNumber,
-            p_country: country.trim(),
+            p_country: "Nigeria",
             p_description: composedDescription,
           },
         );
@@ -276,7 +271,6 @@ export default function Transfer() {
               label: "Account number",
               value: maskAccountNumber(destinationNumber),
             },
-            { label: "Country", value: country.trim() },
             { label: "Status", value: "Successful" },
           ],
           reference: extResult.reference ?? "",
@@ -319,7 +313,7 @@ export default function Transfer() {
     setDescription("");
     setToNumber("");
     setRecipientName("");
-    // Keep sender name, receiver bank and country for the next transfer.
+    // Keep sender name and receiver bank for the next transfer.
     setSlip(null);
     setResult(null);
     setFormError(null);
@@ -331,7 +325,7 @@ export default function Transfer() {
     setRecipientName(beneficiary.nickname);
     setFormError(null);
     setBeneficiaryNotice(
-      `${beneficiary.nickname} selected. Enter the receiver bank, country and amount to continue.`,
+      `${beneficiary.nickname} selected. Enter the receiver bank and amount to continue.`,
     );
   }
 
@@ -612,21 +606,6 @@ export default function Transfer() {
                       beneficiary on this page to fill this in.
                     </p>
                     </div>
-                    <div>
-                      <label htmlFor="receiver-country" className={labelClass}>
-                        Country
-                      </label>
-                      <input
-                        id="receiver-country"
-                        type="text"
-                        autoComplete="country-name"
-                        required
-                        placeholder="Country"
-                        value={country}
-                        onChange={(e) => setCountry(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
                   </div>
                 )}
 
@@ -701,10 +680,6 @@ export default function Transfer() {
                       <div className="flex flex-wrap justify-between gap-2">
                         <dt className="font-semibold text-slate-500 dark:text-slate-400">Sender</dt>
                         <dd className="font-bold text-slate-900 dark:text-slate-100">{senderName.trim()}</dd>
-                      </div>
-                      <div className="flex flex-wrap justify-between gap-2">
-                        <dt className="font-semibold text-slate-500 dark:text-slate-400">Country</dt>
-                        <dd className="font-bold text-slate-900 dark:text-slate-100">{country.trim()}</dd>
                       </div>
                     </>
                   )}

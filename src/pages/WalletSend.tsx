@@ -96,7 +96,6 @@ export default function WalletSend() {
   const [receiverBank, setReceiverBank] = useState("");
   const [senderName, setSenderName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
-  const [country, setCountry] = useState("");
   const [description, setDescription] = useState("");
 
   const load = useCallback(
@@ -343,7 +342,6 @@ export default function WalletSend() {
     if (!/^[A-Za-z0-9][A-Za-z0-9 -]{3,33}$/.test(accountNumber.trim())) {
       return setError("Enter a valid account number.");
     }
-    if (!country.trim()) return setError("Enter the country.");
     const composedDescription = [
       `From ${senderName.trim()} to ${recipientName.trim()} (${receiverBank.trim()})`,
       description.trim(),
@@ -364,7 +362,7 @@ export default function WalletSend() {
           p_bank_name: receiverBank.trim(),
           p_account_name: recipientName.trim(),
           p_account_number: accountNumber.trim(),
-          p_country: country.trim(),
+          p_country: "Nigeria",
           p_description: composedDescription,
         },
       );
@@ -391,7 +389,6 @@ export default function WalletSend() {
             { label: "Recipient", value: recipientName.trim() },
             { label: "Receiver bank", value: receiverBank.trim() },
             { label: "Account number", value: maskAccountNumber(accountNumber.trim()) },
-            { label: "Country", value: country.trim() },
             { label: "Status", value: "Successful" },
           ],
           reference,
@@ -402,7 +399,7 @@ export default function WalletSend() {
       setRecipientName("");
       setAccountNumber("");
       setDescription("");
-      // Keep sender name, receiver bank and country for the next send.
+      // Keep sender name and receiver bank for the next send.
       await load(wallet.code);
     } catch (err) {
       if (isTransfersDisabledError(err)) {
@@ -813,20 +810,6 @@ export default function WalletSend() {
                       placeholder="Account number"
                       value={accountNumber}
                       onChange={(event) => setAccountNumber(event.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="external-country" className={labelClass}>
-                      Country
-                    </label>
-                    <input
-                      id="external-country"
-                      type="text"
-                      autoComplete="country-name"
-                      placeholder="For example Nigeria"
-                      value={country}
-                      onChange={(event) => setCountry(event.target.value)}
                       className={inputClass}
                     />
                   </div>
