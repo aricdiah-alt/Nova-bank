@@ -248,14 +248,14 @@ export function computeSlipLayout(data: SlipData, measure: Measure): SlipLayout 
   y += 30;
 
   // Footer disclosure, wrapped, small and faint, with clear bottom padding.
-  const footerFont = font(400, 20);
+  const footerFont = font(400, 18);
   for (const sentence of [
     "Nova Bank is a digital banking demonstration platform.",
     "Balances are simulated and no real funds are held or moved.",
   ]) {
     for (const line of wrapText(sentence, CONTENT_WIDTH, footerFont, measure)) {
-      addLine(line, y, 20, footerFont, "rgba(100, 116, 139, 0.45)");
-      y += 28;
+      addLine(line, y, 18, footerFont, "rgba(100, 116, 139, 0.28)");
+      y += 25;
     }
   }
   y += 40;
