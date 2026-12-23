@@ -176,7 +176,7 @@ export interface BusinessAccount {
   business_type: string;
   registration_number: string | null;
   monthly_volume: string | null;
-  status: "active" | "pending";
+  status: "active" | "pending" | "suspended";
   account_id: string | null;
   created_at: string;
   updated_at: string;
@@ -189,6 +189,9 @@ export interface SupportTicket {
   category: string;
   message: string;
   status: "open" | "in_progress" | "resolved" | "closed";
+  /** Phase 15 admin reply. Null or undefined until an admin replies. */
+  admin_reply?: string | null;
+  replied_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -252,6 +255,9 @@ export interface IdVerification {
   legal_name: string;
   date_of_birth: string;
   status: "pending" | "approved" | "rejected";
+  /** Phase 15 admin review note. Null or undefined until reviewed. */
+  admin_note?: string | null;
+  reviewed_at?: string | null;
   created_at: string;
   updated_at: string;
 }

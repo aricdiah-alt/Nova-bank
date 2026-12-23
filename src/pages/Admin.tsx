@@ -2,24 +2,32 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Bell,
+  Briefcase,
   Calculator,
   CircleHelp,
   Coins,
   CreditCard,
+  Gift,
   History,
+  IdCard,
   Landmark,
   LayoutDashboard,
+  LifeBuoy,
+  Link2,
   Loader2,
   Lock,
   LogOut,
   Mail,
   Menu,
   PiggyBank,
+  Receipt,
   RefreshCw,
   Search,
   ShieldAlert,
   Unlock,
   Users,
+  Vault,
   Wallet,
   X,
 } from "lucide-react";
@@ -28,6 +36,15 @@ import SavingsPlansAdmin from "../components/SavingsPlansAdmin";
 import FaqsAdmin from "../components/FaqsAdmin";
 import NewsletterAdmin from "../components/NewsletterAdmin";
 import WalletsAdmin from "../components/WalletsAdmin";
+import PaymentLinksAdmin from "../components/admin/PaymentLinksAdmin";
+import BillPaymentsAdmin from "../components/admin/BillPaymentsAdmin";
+import DpsAdmin from "../components/admin/DpsAdmin";
+import FdrAdmin from "../components/admin/FdrAdmin";
+import RewardsAdmin from "../components/admin/RewardsAdmin";
+import SupportAdmin from "../components/admin/SupportAdmin";
+import IdVerificationAdmin from "../components/admin/IdVerificationAdmin";
+import BusinessAccountsAdmin from "../components/admin/BusinessAccountsAdmin";
+import NotificationsAdmin from "../components/admin/NotificationsAdmin";
 import Logo from "../components/Logo";
 import UserAvatar from "../components/UserAvatar";
 import {
@@ -58,6 +75,7 @@ function profileAvatarColour(profile: Profile): string | null {
 import type {
   Account,
   BankCard,
+  Beneficiary,
   Loan,
   LoanStatus,
   Profile,
@@ -77,7 +95,16 @@ type AdminTab =
   | "newsletter"
   | "wallets"
   | "cards"
-  | "transactions";
+  | "transactions"
+  | "payment-links"
+  | "bill-payments"
+  | "dps"
+  | "fdr"
+  | "rewards"
+  | "business-accounts"
+  | "support"
+  | "id-verification"
+  | "notifications";
 
 interface AdminData {
   profiles: Profile[];
@@ -98,19 +125,75 @@ interface ConfirmState {
   action: () => Promise<void>;
 }
 
-const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "users", label: "Users", icon: Users },
-  { id: "accounts", label: "Accounts", icon: Wallet },
-  { id: "loans", label: "Loans", icon: Landmark },
-  { id: "loan-plans", label: "Loan plans", icon: Calculator },
-  { id: "savings-plans", label: "Savings plans", icon: PiggyBank },
-  { id: "faqs", label: "FAQs", icon: CircleHelp },
-  { id: "newsletter", label: "Newsletter", icon: Mail },
-  { id: "wallets", label: "Wallets", icon: Coins },
-  { id: "cards", label: "Cards", icon: CreditCard },
-  { id: "transactions", label: "Transactions", icon: History },
+interface AdminTabItem {
+  id: AdminTab;
+  label: string;
+  icon: typeof LayoutDashboard;
+}
+
+/**
+ * Admin navigation grouped in the same categories as the customer
+ * dashboard drawer, so every customer feature has an obvious admin home.
+ */
+const NAV_CATEGORIES: { label: string; tabs: AdminTabItem[] }[] = [
+  {
+    label: "Overview",
+    tabs: [
+      { id: "overview", label: "Overview", icon: LayoutDashboard },
+      { id: "users", label: "Users", icon: Users },
+      { id: "accounts", label: "Accounts", icon: Wallet },
+      { id: "transactions", label: "Transactions", icon: History },
+    ],
+  },
+  {
+    label: "Banking",
+    tabs: [
+      { id: "cards", label: "Cards", icon: CreditCard },
+      { id: "wallets", label: "Wallets", icon: Coins },
+    ],
+  },
+  {
+    label: "Pay",
+    tabs: [
+      { id: "payment-links", label: "Payment links", icon: Link2 },
+      { id: "bill-payments", label: "Bill payments", icon: Receipt },
+    ],
+  },
+  {
+    label: "Grow",
+    tabs: [
+      { id: "loans", label: "Loans", icon: Landmark },
+      { id: "loan-plans", label: "Loan plans", icon: Calculator },
+      { id: "savings-plans", label: "Savings plans", icon: PiggyBank },
+      { id: "dps", label: "DPS", icon: PiggyBank },
+      { id: "fdr", label: "FDR", icon: Vault },
+    ],
+  },
+  {
+    label: "Earn",
+    tabs: [{ id: "rewards", label: "Referrals and rewards", icon: Gift }],
+  },
+  {
+    label: "Account",
+    tabs: [
+      { id: "business-accounts", label: "Business accounts", icon: Briefcase },
+      { id: "support", label: "Support tickets", icon: LifeBuoy },
+      { id: "id-verification", label: "ID verification", icon: IdCard },
+      { id: "notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    label: "Content",
+    tabs: [
+      { id: "faqs", label: "FAQs", icon: CircleHelp },
+      { id: "newsletter", label: "Newsletter", icon: Mail },
+    ],
+  },
 ];
+
+const TABS: AdminTabItem[] = NAV_CATEGORIES.flatMap(
+  (category) => category.tabs,
+);
 
 const TRANSACTION_TYPES = Object.keys(
   TRANSACTION_LABELS,
@@ -282,6 +365,9 @@ export default function Admin() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [selectedUserTx, setSelectedUserTx] = useState<Transaction[]>([]);
   const [selectedUserTxLoading, setSelectedUserTxLoading] = useState(false);
+  const [selectedUserBeneficiaries, setSelectedUserBeneficiaries] = useState<
+    Beneficiary[]
+  >([]);
 
   const [accountSearch, setAccountSearch] = useState("");
   const [accountStatus, setAccountStatus] = useState("all");
@@ -307,6 +393,7 @@ export default function Admin() {
   const [txError, setTxError] = useState<string | null>(null);
   const [txHasMore, setTxHasMore] = useState(false);
   const [txLoaded, setTxLoaded] = useState(false);
+  const [navBadges, setNavBadges] = useState<Record<string, number>>({});
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -382,6 +469,42 @@ export default function Admin() {
     if (isAdmin) void loadData();
   }, [isAdmin, loadData]);
 
+  // Pending counts for drawer badges. Each query fails quietly on its own
+  // so a missing table never blocks the rest of the panel.
+  useEffect(() => {
+    if (!isAdmin) return;
+    let cancelled = false;
+    (async () => {
+      const supabase = requireSupabase();
+      const count = async (
+        table: string,
+        column: string,
+        values: string[],
+      ) => {
+        const { count: total, error } = await supabase
+          .from(table)
+          .select("id", { count: "exact", head: true })
+          .in(column, values);
+        return error ? 0 : (total ?? 0);
+      };
+      const [support, idPending, deposits] = await Promise.all([
+        count("support_tickets", "status", ["open", "in_progress"]),
+        count("id_verifications", "status", ["pending"]),
+        count("deposit_requests", "status", ["pending"]),
+      ]);
+      if (!cancelled) {
+        setNavBadges({
+          support,
+          "id-verification": idPending,
+          wallets: deposits,
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, tab]);
+
   const profileById = useMemo(() => {
     const map = new Map<string, Profile>();
     data?.profiles.forEach((profile) => map.set(profile.id, profile));
@@ -451,8 +574,21 @@ export default function Admin() {
   useEffect(() => {
     if (!selectedUserId) {
       setSelectedUserTx([]);
+      setSelectedUserBeneficiaries([]);
       return;
     }
+    requireSupabase()
+      .from("beneficiaries")
+      .select("*")
+      .eq("user_id", selectedUserId)
+      .order("created_at", { ascending: false })
+      .then(({ data: rows, error }) => {
+        if (!error) {
+          setSelectedUserBeneficiaries(
+            (rows as Beneficiary[] | null) ?? [],
+          );
+        }
+      });
     let cancelled = false;
     setSelectedUserTxLoading(true);
     requireSupabase()
@@ -1038,6 +1174,65 @@ export default function Admin() {
                 )}
               </div>
             </div>
+
+            <h3 className="mt-6 font-extrabold text-slate-900 dark:text-slate-100">
+              Beneficiaries
+            </h3>
+            {selectedUserBeneficiaries.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                No saved beneficiaries.
+              </p>
+            ) : (
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {selectedUserBeneficiaries.map((beneficiary) => (
+                  <li
+                    key={beneficiary.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-4"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-bold text-slate-900 dark:text-slate-100">
+                        {beneficiary.nickname}
+                      </span>
+                      <span className="block text-sm text-slate-500 dark:text-slate-400">
+                        {beneficiary.account_number}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busyKey === `beneficiary-${beneficiary.id}`}
+                      onClick={() =>
+                        setConfirm({
+                          title: "Delete beneficiary?",
+                          body: `${beneficiary.nickname} (${beneficiary.account_number}) will be removed from this customer's saved beneficiaries.`,
+                          confirmLabel: "Delete beneficiary",
+                          danger: true,
+                          action: () =>
+                            runAction(
+                              `beneficiary-${beneficiary.id}`,
+                              "Beneficiary deleted.",
+                              async () => {
+                                const { error } = await requireSupabase()
+                                  .from("beneficiaries")
+                                  .delete()
+                                  .eq("id", beneficiary.id);
+                                if (error) throw error;
+                                setSelectedUserBeneficiaries((current) =>
+                                  current.filter(
+                                    (item) => item.id !== beneficiary.id,
+                                  ),
+                                );
+                              },
+                            ),
+                        })
+                      }
+                      className={`${smallButtonClass} shrink-0 border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950`}
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             <h3 className="mt-6 font-extrabold text-slate-900 dark:text-slate-100">
               Recent transactions
@@ -1717,11 +1912,21 @@ export default function Admin() {
               aria-label="Admin sections"
               className="flex-1 space-y-1 overflow-y-auto px-3 py-3"
             >
-              {TABS.map(({ id, label, icon: Icon }) => {
-                const active = tab === id;
-                return (
-                  <button
-                    key={id}
+              {NAV_CATEGORIES.map((category) => (
+                <div key={category.label} className="pt-3 first:pt-0">
+                  <p className="px-4 pb-1 text-[11px] font-extrabold tracking-widest text-slate-400 dark:text-slate-500 uppercase">
+                    {category.label}
+                  </p>
+                  <div className="space-y-1">
+                    {category.tabs.map(({ id, label, icon: Icon }) => {
+                      const active = tab === id;
+                      const badge =
+                        id === "loans"
+                          ? pendingLoans.length
+                          : (navBadges[id] ?? 0);
+                      return (
+                        <button
+                          key={id}
                     type="button"
                     onClick={() => {
                       setTab(id);
@@ -1736,20 +1941,23 @@ export default function Admin() {
                   >
                     <Icon className="h-5 w-5 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">{label}</span>
-                    {id === "loans" && pendingLoans.length > 0 && (
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                          active
-                            ? "bg-white dark:bg-slate-900 text-violet-700 dark:text-violet-300"
-                            : "bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-300"
-                        }`}
-                      >
-                        {pendingLoans.length}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                          {badge > 0 && (
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                                active
+                                  ? "bg-white dark:bg-slate-900 text-violet-700 dark:text-violet-300"
+                                  : "bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-300"
+                              }`}
+                            >
+                              {badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
             <div className="space-y-1 border-t border-slate-100 dark:border-slate-800 px-3 py-3">
               <Link
@@ -1816,6 +2024,24 @@ export default function Admin() {
                 <NewsletterAdmin />
               ) : tab === "wallets" ? (
                 <WalletsAdmin />
+              ) : tab === "payment-links" ? (
+                <PaymentLinksAdmin />
+              ) : tab === "bill-payments" ? (
+                <BillPaymentsAdmin />
+              ) : tab === "dps" ? (
+                <DpsAdmin />
+              ) : tab === "fdr" ? (
+                <FdrAdmin />
+              ) : tab === "rewards" ? (
+                <RewardsAdmin />
+              ) : tab === "business-accounts" ? (
+                <BusinessAccountsAdmin />
+              ) : tab === "support" ? (
+                <SupportAdmin />
+              ) : tab === "id-verification" ? (
+                <IdVerificationAdmin />
+              ) : tab === "notifications" ? (
+                <NotificationsAdmin />
               ) : loading && !data ? (
                 <SkeletonRows rows={4} />
               ) : !data ? (
