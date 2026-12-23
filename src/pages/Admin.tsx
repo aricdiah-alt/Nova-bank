@@ -160,7 +160,7 @@ const NAV_CATEGORIES: { label: string; tabs: AdminTabItem[] }[] = [
     tabs: [
       { id: "payment-links", label: "Payment links", icon: Link2 },
       { id: "bill-payments", label: "Bill payments", icon: Receipt },
-      { id: "payment-settings", label: "Payment settings", icon: Settings },
+      { id: "payment-settings", label: "Payment and support settings", icon: Settings },
     ],
   },
   {

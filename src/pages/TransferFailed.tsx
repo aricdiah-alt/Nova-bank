@@ -1,13 +1,16 @@
 import { Link } from "react-router-dom";
-import { LayoutDashboard, LifeBuoy, XCircle } from "lucide-react";
+import { LayoutDashboard, XCircle } from "lucide-react";
 import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../components/banking";
+import SupportContact from "../components/SupportContact";
 
 /**
  * Shown when a transfer cannot go through because an admin has turned
- * transfers off for this account (Phase 16).
+ * transfers off for this account (Phase 16). Contact support opens
+ * the user's email app addressed to the admin-set support email,
+ * which is also displayed for manual copying.
  */
 export default function TransferFailed() {
   return (
@@ -26,10 +29,19 @@ export default function TransferFailed() {
           and get your transfers working again.
         </p>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Link to="/app/support" className={primaryButtonClass}>
-            <LifeBuoy className="h-5 w-5" /> Contact support
-          </Link>
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <SupportContact
+            subject="Transaction failed support request"
+            body={
+              "Hello Nova Bank support,\n\n" +
+              "My transaction failed and I was asked to contact customer support to resolve the issue on my account.\n\n" +
+              "Account email: \n" +
+              "Transaction reference (if any): \n" +
+              "Amount and recipient: \n\n" +
+              "Please help me resolve this. Thank you."
+            }
+            buttonClassName={primaryButtonClass}
+          />
           <Link to="/app" className={secondaryButtonClass}>
             <LayoutDashboard className="h-5 w-5" /> Back to dashboard
           </Link>

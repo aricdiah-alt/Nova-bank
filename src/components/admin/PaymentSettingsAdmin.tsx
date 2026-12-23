@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Bitcoin, Building2, Loader2 } from "lucide-react";
+import { Bitcoin, Building2, LifeBuoy, Loader2, Mail } from "lucide-react";
 import { ErrorBanner, SkeletonRows, SuccessBanner } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
 import { friendlyError } from "../../lib/banking";
 import { isPlanPaymentSetupError, PLAN_PAYMENT_SETUP_MESSAGE } from "../../lib/planPayment";
 import type { PaymentBankDetails } from "../../lib/types";
+import { isValidSupportEmail } from "../../lib/supportEmail";
 import {
   AdminSectionHeader,
   cardClass,
@@ -34,6 +35,8 @@ export default function PaymentSettingsAdmin() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [setupNeeded, setSetupNeeded] = useState(false);
+  const [supportEmail, setSupportEmail] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,12 +44,18 @@ export default function PaymentSettingsAdmin() {
     try {
       const { data, error: queryError } = await requireSupabase()
         .from("site_settings")
-        .select("value")
-        .eq("key", "payment_bank_details")
-        .maybeSingle();
+        .select("key, value")
+        .in("key", ["payment_bank_details", "support_email"]);
       if (queryError) throw queryError;
-      const value = (data as { value?: Partial<PaymentBankDetails> } | null)
+      const rows = (data ?? []) as {
+        key: string;
+        value?: Partial<PaymentBankDetails> & { email?: string };
+      }[];
+      const value = rows.find((row) => row.key === "payment_bank_details")
         ?.value;
+      setSupportEmail(
+        rows.find((row) => row.key === "support_email")?.value?.email ?? "",
+      );
       setDetails({
         bank_name: value?.bank_name ?? "",
         account_name: value?.account_name ?? "",
@@ -111,6 +120,45 @@ export default function PaymentSettingsAdmin() {
     }
   }
 
+  async function saveSupportEmail(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSuccess(null);
+    const cleaned = supportEmail.trim();
+    if (cleaned && !isValidSupportEmail(cleaned)) {
+      setError("Enter a valid support email address, or leave it empty to turn the email button off.");
+      return;
+    }
+    setSavingEmail(true);
+    try {
+      const { error: upsertError } = await requireSupabase()
+        .from("site_settings")
+        .upsert(
+          {
+            key: "support_email",
+            value: { email: cleaned },
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "key" },
+        );
+      if (upsertError) throw upsertError;
+      setSupportEmail(cleaned);
+      setSuccess(
+        cleaned
+          ? `Support email saved. The Contact support button on the failed transaction page now opens the user's email app addressed to ${cleaned}, and the address is shown there for copying.`
+          : "Support email cleared. Contact support buttons will open the in-app support page again.",
+      );
+    } catch (err) {
+      if (isPlanPaymentSetupError(err)) {
+        setSetupNeeded(true);
+      } else {
+        setError(friendlyError(err));
+      }
+    } finally {
+      setSavingEmail(false);
+    }
+  }
+
   const field = (
     id: keyof PaymentBankDetails,
     label: string,
@@ -137,8 +185,8 @@ export default function PaymentSettingsAdmin() {
   return (
     <div>
       <AdminSectionHeader
-        title="Payment settings"
-        subtitle="Bank details customers see when paying for a DPS or FDR plan by bank transfer. Crypto networks are managed with your wallets."
+        title="Payment and support settings"
+        subtitle="Bank details for DPS or FDR plan payments, and the support email customers use from the failed transaction page. Crypto networks are managed with your wallets."
       />
 
       {setupNeeded && <ErrorBanner message={PLAN_PAYMENT_SETUP_MESSAGE} />}
@@ -188,6 +236,54 @@ export default function PaymentSettingsAdmin() {
           </form>
 
           <div className="space-y-4">
+            <form onSubmit={saveSupportEmail} className={cardClass}>
+              <h3 className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white">
+                <LifeBuoy className="h-5 w-5 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+                Support email
+              </h3>
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                Shown on the failed transaction page. When a customer taps
+                Contact support, their email app opens addressed to this
+                email, and the address is displayed there so they can copy
+                it manually. Leave empty to send customers to the in-app
+                support page instead.
+              </p>
+              <div className="mt-4">
+                <label htmlFor="support-email" className={labelClass}>
+                  Support email address
+                </label>
+                <input
+                  id="support-email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  value={supportEmail}
+                  onChange={(event) => setSupportEmail(event.target.value)}
+                  placeholder="For example support@novabank.com"
+                  className={`${inputClass} min-h-11`}
+                />
+              </div>
+              {supportEmail.trim() && isValidSupportEmail(supportEmail) && (
+                <p className="mt-3 flex items-start gap-2 rounded-2xl bg-violet-50 px-4 py-3 text-sm text-slate-700 dark:bg-violet-950 dark:text-slate-200">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Customers will see: Or email us at{" "}
+                    <span className="break-all font-bold">
+                      {supportEmail.trim()}
+                    </span>
+                  </span>
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={savingEmail || setupNeeded}
+                className={`${smallPrimaryButtonClass} mt-5 w-full sm:w-auto`}
+              >
+                {savingEmail && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Save support email
+              </button>
+            </form>
+
             <section className={cardClass} aria-label="Customer preview">
               <h3 className="font-extrabold text-slate-900 dark:text-white">
                 What customers see

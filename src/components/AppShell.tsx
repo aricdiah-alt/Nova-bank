@@ -46,6 +46,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Logo from "./Logo";
+import SupportContact from "./SupportContact";
 import UserAvatar from "./UserAvatar";
 import { useAuth } from "../lib/auth";
 
@@ -420,13 +421,17 @@ export default function AppShell() {
               features are unavailable right now. Please contact our
               customer support to resolve the issue on your account.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Link
-                to="/app/support"
-                className="nova-gradient inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 font-bold text-white shadow-lg shadow-violet-600/25 transition hover:opacity-95"
-              >
-                <LifeBuoy className="h-5 w-5" /> Contact support
-              </Link>
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <SupportContact
+                subject={`Account ${accountStatus} support request`}
+                body={
+                  "Hello Nova Bank support,\n\n" +
+                  `My Nova Bank account is ${accountStatus} and I was asked to contact customer support to resolve the issue on my account.\n\n` +
+                  "Account email: \n\n" +
+                  "Please help me resolve this. Thank you."
+                }
+                buttonClassName="nova-gradient inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 font-bold text-white shadow-lg shadow-violet-600/25 transition hover:opacity-95"
+              />
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
