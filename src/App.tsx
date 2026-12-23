@@ -39,6 +39,7 @@ import SettingsIndex from "./pages/SettingsIndex";
 import Statement from "./pages/Statement";
 import Support from "./pages/Support";
 import Transfer from "./pages/Transfer";
+import TransferFailed from "./pages/TransferFailed";
 import Withdraw from "./pages/Withdraw";
 import InfoPage from "./pages/InfoPage";
 
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="statement" element={<Statement />} />
           <Route path="portfolio" element={<Portfolio />} />
           <Route path="transfer" element={<Transfer />} />
+          <Route path="transfer-failed" element={<TransferFailed />} />
           <Route path="add-fund" element={<AddFund />} />
           <Route path="withdraw" element={<Withdraw />} />
           <Route path="bulk-payment" element={<BulkPayment />} />

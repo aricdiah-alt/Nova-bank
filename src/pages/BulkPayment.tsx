@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
   Layers,
@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
+import {
+  TRANSFER_FAILED_PATH,
+  isTransfersDisabledError,
+  transfersAllowed,
+} from "../lib/transferGate";
 import { formatUsd } from "../lib/format";
 import {
   accountLabel,
@@ -61,6 +66,7 @@ function emptyRow(): Row {
 
 export default function BulkPayment() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -165,6 +171,10 @@ export default function BulkPayment() {
 
   async function sendAll() {
     if (!fromAccount || sending) return;
+    if (!(await transfersAllowed(user?.id))) {
+      navigate(TRANSFER_FAILED_PATH);
+      return;
+    }
     setSending(true);
     setStep("results");
     const initial: Record<number, RowResult> = {};
@@ -221,6 +231,10 @@ export default function BulkPayment() {
           }
         }
       } catch (err) {
+        if (isTransfersDisabledError(err)) {
+          navigate(TRANSFER_FAILED_PATH);
+          return;
+        }
         setResults((current) => ({
           ...current,
           [row.id]: { status: "failed", error: friendlyError(err) },

@@ -9,6 +9,12 @@ export const isSupabaseConfigured = Boolean(
   url && publishableKey && !url.includes("your-project-ref"),
 );
 
+/** Public project URL and publishable key, for a secondary client. */
+export const supabaseUrl = isSupabaseConfigured ? (url as string) : null;
+export const supabasePublishableKey = isSupabaseConfigured
+  ? (publishableKey as string)
+  : null;
+
 /**
  * Null when env vars are missing, so the app can render a clear
  * "not configured yet" state instead of crashing.

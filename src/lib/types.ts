@@ -1,10 +1,16 @@
 export type AccountType = "checking" | "savings";
 export type AccountStatus = "active" | "frozen" | "closed";
 
+export type UserAccountStatus = "active" | "frozen" | "suspended";
+
 export interface Profile {
   id: string;
   email: string;
   full_name: string | null;
+  /** Admin-managed user status (Phase 16). Missing before that SQL runs. */
+  account_status?: UserAccountStatus | null;
+  /** Admin transfer on/off switch (Phase 16). Missing means on. */
+  transfers_enabled?: boolean | null;
   avatar_url?: string | null;
   phone?: string | null;
   referral_code?: string | null;

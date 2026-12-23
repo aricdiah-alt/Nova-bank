@@ -147,7 +147,8 @@ const BOTTOM_NAV: NavItem[] = [
 ];
 
 export default function AppShell() {
-  const { user, isAdmin, signOut, avatarUrl, avatarColour } = useAuth();
+  const { user, isAdmin, accountStatus, signOut, avatarUrl, avatarColour } =
+    useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
@@ -404,7 +405,40 @@ export default function AppShell() {
       </aside>
 
       <main className="mx-auto max-w-5xl px-5 pt-6 pb-28 lg:px-10 lg:pt-10 lg:pb-12">
-        <Outlet />
+        {!isAdmin &&
+        accountStatus !== "active" &&
+        location.pathname !== "/app/support" ? (
+          <section className="mx-auto w-full max-w-xl rounded-[2rem] border border-slate-200 bg-white p-7 text-center shadow-sm sm:p-10 dark:border-slate-800 dark:bg-slate-900">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-sky-100 dark:bg-sky-950">
+              <ShieldCheck className="h-10 w-10 text-sky-600 dark:text-sky-300" />
+            </div>
+            <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
+              Your account is {accountStatus}
+            </h1>
+            <p className="mt-3 text-slate-600 dark:text-slate-300">
+              Your Nova Bank account is {accountStatus}, so dashboard
+              features are unavailable right now. Please contact our
+              customer support to resolve the issue on your account.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <Link
+                to="/app/support"
+                className="nova-gradient inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 font-bold text-white shadow-lg shadow-violet-600/25 transition hover:opacity-95"
+              >
+                <LifeBuoy className="h-5 w-5" /> Contact support
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 py-3 font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <LogOut className="h-5 w-5" /> Sign out
+              </button>
+            </div>
+          </section>
+        ) : (
+          <Outlet />
+        )}
       </main>
 
       {/* Mobile bottom quick nav */}

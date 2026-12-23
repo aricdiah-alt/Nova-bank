@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
+import {
+  TRANSFER_FAILED_PATH,
+  isTransfersDisabledError,
+  transfersAllowed,
+} from "../lib/transferGate";
 import { formatUsd, formatWalletAmount } from "../lib/format";
 import { friendlyError, parseWalletAmount } from "../lib/banking";
 import {
@@ -65,6 +70,7 @@ interface SendSuccess {
 export default function WalletSend() {
   const { code = "" } = useParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const groupMode = code.toUpperCase() === CRYPTO_GROUP_CODE;
   const [wallet, setWallet] = useState<WalletContext | null>(null);
   const [cryptoOptions, setCryptoOptions] = useState<WalletContext[]>([]);
@@ -261,6 +267,10 @@ export default function WalletSend() {
       );
       return;
     }
+    if (!(await transfersAllowed(user?.id))) {
+      navigate(TRANSFER_FAILED_PATH);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -313,6 +323,10 @@ export default function WalletSend() {
       setAmount("");
       await load(wallet.code);
     } catch (err) {
+      if (isTransfersDisabledError(err)) {
+        navigate(TRANSFER_FAILED_PATH);
+        return;
+      }
       setError(friendlyError(err));
     } finally {
       setSubmitting(false);
@@ -334,6 +348,10 @@ export default function WalletSend() {
       `From ${senderName.trim()} to ${recipientName.trim()} (${receiverBank.trim()})`,
       description.trim(),
     ].filter(Boolean).join(" - ");
+    if (!(await transfersAllowed(user?.id))) {
+      navigate(TRANSFER_FAILED_PATH);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -387,6 +405,10 @@ export default function WalletSend() {
       // Keep sender name, receiver bank and country for the next send.
       await load(wallet.code);
     } catch (err) {
+      if (isTransfersDisabledError(err)) {
+        navigate(TRANSFER_FAILED_PATH);
+        return;
+      }
       setError(friendlyError(err));
     } finally {
       setSubmitting(false);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -12,6 +12,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
+import {
+  TRANSFER_FAILED_PATH,
+  isTransfersDisabledError,
+  transfersAllowed,
+} from "../lib/transferGate";
 import { formatUsd } from "../lib/format";
 import { downloadSlip, maskAccountNumber, printSlip, type SlipData } from "../lib/slip";
 import {
@@ -44,6 +49,7 @@ interface TransferResult {
 
 export default function Transfer() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -222,6 +228,10 @@ export default function Transfer() {
       setStep("form");
       return;
     }
+    if (!(await transfersAllowed(user?.id))) {
+      navigate(TRANSFER_FAILED_PATH);
+      return;
+    }
     setSubmitting(true);
     setFormError(null);
     try {
@@ -292,6 +302,10 @@ export default function Transfer() {
       // Refresh balances in the background for the next transfer.
       void fetchAccounts().then(setAccounts).catch(() => undefined);
     } catch (err) {
+      if (isTransfersDisabledError(err)) {
+        navigate(TRANSFER_FAILED_PATH);
+        return;
+      }
       setFormError(friendlyError(err));
       setStep("form");
     } finally {

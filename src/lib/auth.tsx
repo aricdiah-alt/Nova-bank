@@ -15,6 +15,10 @@ interface AuthContextValue {
   loading: boolean;
   configured: boolean;
   isAdmin: boolean;
+  /** Admin-managed status: active, frozen or suspended (Phase 16). */
+  accountStatus: "active" | "frozen" | "suspended";
+  /** Admin transfer on/off switch (Phase 16). */
+  transfersEnabled: boolean;
   /** Uploaded profile picture URL from the profile row, when set. */
   avatarUrl: string | null;
   /** Saved initials placeholder colour id. */
@@ -38,6 +42,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [accountStatus, setAccountStatus] =
+    useState<"active" | "frozen" | "suspended">("active");
+  const [transfersEnabled, setTransfersEnabled] = useState(true);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarColour, setAvatarColour] = useState(DEFAULT_AVATAR_COLOUR);
 
@@ -78,6 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase || !user) {
       setAvatarUrl(null);
       setAvatarColour(DEFAULT_AVATAR_COLOUR);
+      setAccountStatus("active");
+      setTransfersEnabled(true);
       return;
     }
     let cancelled = false;
@@ -88,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("avatar_url, preferences")
+        .select("avatar_url, preferences, account_status, transfers_enabled")
         .eq("id", user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -96,7 +105,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const row = data as {
           avatar_url: string | null;
           preferences: Record<string, unknown> | null;
+          account_status: string | null;
+          transfers_enabled: boolean | null;
         };
+        setAccountStatus(
+          row.account_status === "frozen" ||
+            row.account_status === "suspended"
+            ? row.account_status
+            : "active",
+        );
+        setTransfersEnabled(row.transfers_enabled !== false);
         setAvatarUrl(row.avatar_url ?? metadataUrl);
         if (isAvatarColourId(row.preferences?.avatar_color)) {
           setAvatarColour(row.preferences.avatar_color);
@@ -175,6 +193,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         configured: isSupabaseConfigured,
         isAdmin,
+        accountStatus,
+        transfersEnabled,
         avatarUrl,
         avatarColour,
         setAvatarState,

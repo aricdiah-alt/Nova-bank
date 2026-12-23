@@ -45,6 +45,7 @@ import SupportAdmin from "../components/admin/SupportAdmin";
 import IdVerificationAdmin from "../components/admin/IdVerificationAdmin";
 import BusinessAccountsAdmin from "../components/admin/BusinessAccountsAdmin";
 import NotificationsAdmin from "../components/admin/NotificationsAdmin";
+import UsersAdmin from "../components/admin/UsersAdmin";
 import Logo from "../components/Logo";
 import UserAvatar from "../components/UserAvatar";
 import {
@@ -75,7 +76,6 @@ function profileAvatarColour(profile: Profile): string | null {
 import type {
   Account,
   BankCard,
-  Beneficiary,
   Loan,
   LoanStatus,
   Profile,
@@ -361,14 +361,6 @@ export default function Admin() {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
-  const [userSearch, setUserSearch] = useState("");
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [selectedUserTx, setSelectedUserTx] = useState<Transaction[]>([]);
-  const [selectedUserTxLoading, setSelectedUserTxLoading] = useState(false);
-  const [selectedUserBeneficiaries, setSelectedUserBeneficiaries] = useState<
-    Beneficiary[]
-  >([]);
-
   const [accountSearch, setAccountSearch] = useState("");
   const [accountStatus, setAccountStatus] = useState("all");
   const [accountType, setAccountType] = useState("all");
@@ -517,16 +509,6 @@ export default function Admin() {
     return map;
   }, [data]);
 
-  const rolesByUser = useMemo(() => {
-    const map = new Map<string, string[]>();
-    data?.roles.forEach((role) => {
-      const existing = map.get(role.user_id) ?? [];
-      existing.push(role.role);
-      map.set(role.user_id, existing);
-    });
-    return map;
-  }, [data]);
-
   const ownerName = useCallback(
     (userId: string) => {
       const profile = profileById.get(userId);
@@ -571,43 +553,6 @@ export default function Admin() {
     return () => window.clearTimeout(timer);
   }, [isAdmin, tab, loadTransactions]);
 
-  useEffect(() => {
-    if (!selectedUserId) {
-      setSelectedUserTx([]);
-      setSelectedUserBeneficiaries([]);
-      return;
-    }
-    requireSupabase()
-      .from("beneficiaries")
-      .select("*")
-      .eq("user_id", selectedUserId)
-      .order("created_at", { ascending: false })
-      .then(({ data: rows, error }) => {
-        if (!error) {
-          setSelectedUserBeneficiaries(
-            (rows as Beneficiary[] | null) ?? [],
-          );
-        }
-      });
-    let cancelled = false;
-    setSelectedUserTxLoading(true);
-    requireSupabase()
-      .from("transactions")
-      .select("*")
-      .eq("user_id", selectedUserId)
-      .order("created_at", { ascending: false })
-      .limit(10)
-      .then(({ data: rows, error }) => {
-        if (cancelled) return;
-        if (!error) {
-          setSelectedUserTx((rows as Transaction[] | null) ?? []);
-        }
-        setSelectedUserTxLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedUserId]);
 
   async function runAction(
     key: string,
@@ -665,15 +610,6 @@ export default function Admin() {
       .reduce((sum, account) => sum + Number(account.balance), 0) ?? 0;
   const balanceBarTotal = Math.max(checkingBalance + savingsBalance, 1);
 
-  const filteredUsers = (data?.profiles ?? []).filter((profile) => {
-    const term = userSearch.trim().toLowerCase();
-    if (!term) return true;
-    return (
-      (profile.full_name ?? "").toLowerCase().includes(term) ||
-      profile.email.toLowerCase().includes(term)
-    );
-  });
-
   const filteredAccounts = (data?.accounts ?? []).filter((account) => {
     const term = accountSearch.trim().toLowerCase();
     const matchesSearch =
@@ -712,10 +648,6 @@ export default function Admin() {
       matchesSearch && (cardStatus === "all" || card.status === cardStatus)
     );
   });
-
-  const selectedUser = selectedUserId
-    ? profileById.get(selectedUserId)
-    : undefined;
 
   function askAccountStatus(account: Account, next: "active" | "frozen") {
     const run = () =>
@@ -972,296 +904,6 @@ export default function Admin() {
             )}
           </section>
         </div>
-      </div>
-    );
-  }
-
-  function renderUsers() {
-    if (!data) return null;
-    const userAccounts = selectedUser
-      ? data.accounts.filter((account) => account.user_id === selectedUser.id)
-      : [];
-    const userCards = selectedUser
-      ? data.cards.filter((card) => card.user_id === selectedUser.id)
-      : [];
-    const userLoans = selectedUser
-      ? data.loans.filter((loan) => loan.user_id === selectedUser.id)
-      : [];
-
-    return (
-      <div className="space-y-5">
-        <SearchField
-          id="admin-user-search"
-          label="Search users"
-          value={userSearch}
-          onChange={setUserSearch}
-          placeholder="Search by name or email"
-        />
-        {filteredUsers.length === 0 ? (
-          <EmptyState
-            title="No users found"
-            body="Try a different name or email search."
-          />
-        ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
-            {filteredUsers.map((profile) => {
-              const roles = rolesByUser.get(profile.id) ?? ["customer"];
-              const balance = data.accounts
-                .filter((account) => account.user_id === profile.id)
-                .reduce((sum, account) => sum + Number(account.balance), 0);
-              const selected = selectedUserId === profile.id;
-              return (
-                <li key={profile.id}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedUserId(selected ? null : profile.id)
-                    }
-                    aria-expanded={selected}
-                    className={`min-h-11 w-full rounded-3xl border bg-white dark:bg-slate-900 p-5 text-left shadow-sm transition hover:border-violet-300 dark:hover:border-violet-700 ${selected ? "border-violet-500 ring-2 ring-violet-200 dark:ring-violet-800" : "border-slate-200 dark:border-slate-800"}`}
-                  >
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="flex min-w-0 items-center gap-3">
-                        <UserAvatar
-                          url={profile.avatar_url}
-                          name={profile.full_name}
-                          email={profile.email}
-                          colourId={profileAvatarColour(profile)}
-                          className="h-11 w-11"
-                          textClassName="text-sm"
-                        />
-                        <span className="min-w-0">
-                          <span className="block truncate font-extrabold text-slate-900 dark:text-slate-100">
-                            {profile.full_name?.trim() || profile.email}
-                          </span>
-                          <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
-                            {profile.email}
-                          </span>
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block font-extrabold text-slate-900 dark:text-slate-100">
-                          {formatUsd(balance)}
-                        </span>
-                        <span className="block text-xs text-slate-500 dark:text-slate-400">
-                          Joined {formatTxDate(profile.created_at)}
-                        </span>
-                      </span>
-                    </span>
-                    <span className="mt-3 flex flex-wrap gap-2">
-                      {roles.map((role) => (
-                        <span
-                          key={role}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-wide uppercase ${role === "admin" ? "bg-violet-100 dark:bg-violet-900 text-violet-700 dark:text-violet-300" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"}`}
-                        >
-                          {role}
-                        </span>
-                      ))}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {selectedUser && (
-          <section className="rounded-3xl border border-violet-200 dark:border-violet-800 bg-white dark:bg-slate-900 p-5 shadow-sm sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <UserAvatar
-                  url={selectedUser.avatar_url}
-                  name={selectedUser.full_name}
-                  email={selectedUser.email}
-                  colourId={profileAvatarColour(selectedUser)}
-                  className="h-12 w-12"
-                  textClassName="text-base"
-                />
-                <div className="min-w-0">
-                  <h2 className="truncate text-xl font-extrabold text-slate-900 dark:text-slate-100">
-                    {selectedUser.full_name?.trim() || selectedUser.email}
-                  </h2>
-                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">
-                    {selectedUser.email}, joined{" "}
-                    {formatTxDate(selectedUser.created_at)}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedUserId(null)}
-                className={`${smallButtonClass} border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800`}
-              >
-                <X className="h-4 w-4" /> Close
-              </button>
-            </div>
-
-            <div className="mt-6 grid gap-6 lg:grid-cols-3">
-              <div className="min-w-0">
-                <h3 className="font-extrabold text-slate-900 dark:text-slate-100">Accounts</h3>
-                {userAccounts.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No accounts.</p>
-                ) : (
-                  <ul className="mt-3 space-y-3">
-                    {userAccounts.map((account) => (
-                      <li
-                        key={account.id}
-                        className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900 dark:text-slate-100 capitalize">
-                            {account.account_type}
-                          </span>
-                          <StatusBadge status={account.status} />
-                        </div>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                          {account.account_number}
-                        </p>
-                        <p className="mt-1 font-extrabold text-slate-900 dark:text-slate-100">
-                          {formatUsd(Number(account.balance))}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="min-w-0">
-                <h3 className="font-extrabold text-slate-900 dark:text-slate-100">Cards</h3>
-                {userCards.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No cards.</p>
-                ) : (
-                  <ul className="mt-3 space-y-3">
-                    {userCards.map((card) => (
-                      <li key={card.id} className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900 dark:text-slate-100 capitalize">
-                            {card.card_type} card
-                          </span>
-                          <StatusBadge status={card.status} />
-                        </div>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                          Ending {card.card_number.slice(-4)}, limit{" "}
-                          {formatUsd(Number(card.spending_limit))}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div className="min-w-0">
-                <h3 className="font-extrabold text-slate-900 dark:text-slate-100">Loans</h3>
-                {userLoans.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No loans.</p>
-                ) : (
-                  <ul className="mt-3 space-y-3">
-                    {userLoans.map((loan) => (
-                      <li key={loan.id} className="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-slate-900 dark:text-slate-100">
-                            {formatUsd(Number(loan.principal))}
-                          </span>
-                          <StatusBadge status={loan.status} />
-                        </div>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                          {loan.term_months} months, outstanding{" "}
-                          {formatUsd(Number(loan.outstanding_balance))}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-
-            <h3 className="mt-6 font-extrabold text-slate-900 dark:text-slate-100">
-              Beneficiaries
-            </h3>
-            {selectedUserBeneficiaries.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                No saved beneficiaries.
-              </p>
-            ) : (
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {selectedUserBeneficiaries.map((beneficiary) => (
-                  <li
-                    key={beneficiary.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 dark:bg-slate-800 p-4"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-bold text-slate-900 dark:text-slate-100">
-                        {beneficiary.nickname}
-                      </span>
-                      <span className="block text-sm text-slate-500 dark:text-slate-400">
-                        {beneficiary.account_number}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busyKey === `beneficiary-${beneficiary.id}`}
-                      onClick={() =>
-                        setConfirm({
-                          title: "Delete beneficiary?",
-                          body: `${beneficiary.nickname} (${beneficiary.account_number}) will be removed from this customer's saved beneficiaries.`,
-                          confirmLabel: "Delete beneficiary",
-                          danger: true,
-                          action: () =>
-                            runAction(
-                              `beneficiary-${beneficiary.id}`,
-                              "Beneficiary deleted.",
-                              async () => {
-                                const { error } = await requireSupabase()
-                                  .from("beneficiaries")
-                                  .delete()
-                                  .eq("id", beneficiary.id);
-                                if (error) throw error;
-                                setSelectedUserBeneficiaries((current) =>
-                                  current.filter(
-                                    (item) => item.id !== beneficiary.id,
-                                  ),
-                                );
-                              },
-                            ),
-                        })
-                      }
-                      className={`${smallButtonClass} shrink-0 border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950`}
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <h3 className="mt-6 font-extrabold text-slate-900 dark:text-slate-100">
-              Recent transactions
-            </h3>
-            {selectedUserTxLoading ? (
-              <p className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading
-                transactions
-              </p>
-            ) : selectedUserTx.length === 0 ? (
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                No transactions for this customer yet.
-              </p>
-            ) : (
-              <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-                {selectedUserTx.map((tx) => {
-                  const account = accountById.get(tx.account_id);
-                  return (
-                    <TransactionRow
-                      key={tx.id}
-                      tx={tx}
-                      accountName={account ? accountLabel(account) : undefined}
-                    />
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        )}
       </div>
     );
   }
@@ -2042,6 +1684,8 @@ export default function Admin() {
                 <IdVerificationAdmin />
               ) : tab === "notifications" ? (
                 <NotificationsAdmin />
+              ) : tab === "users" ? (
+                <UsersAdmin />
               ) : loading && !data ? (
                 <SkeletonRows rows={4} />
               ) : !data ? (
@@ -2051,8 +1695,6 @@ export default function Admin() {
                 />
               ) : tab === "overview" ? (
                 renderOverview()
-              ) : tab === "users" ? (
-                renderUsers()
               ) : tab === "accounts" ? (
                 renderAccounts()
               ) : tab === "loans" ? (
