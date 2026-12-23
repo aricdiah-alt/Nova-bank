@@ -389,6 +389,9 @@ export default function Transfer() {
     }
   }
 
+  const { pageItems, page, totalPages, setPage, listRef } =
+    usePagination(beneficiaries);
+
   if (loading) {
     return (
       <div>
@@ -400,9 +403,6 @@ export default function Transfer() {
       </div>
     );
   }
-
-  const { pageItems, page, totalPages, setPage, listRef } =
-    usePagination(beneficiaries);
 
   return (
     <div>
