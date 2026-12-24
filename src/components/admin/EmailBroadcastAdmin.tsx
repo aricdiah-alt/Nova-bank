@@ -461,6 +461,169 @@ export default function EmailBroadcastAdmin() {
         )}
       </div>
 
+      <section className={`${cardClass} mt-5 border-2 !border-[#c9a227]`} aria-label="Email templates tester">
+        <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+          All email templates (16) - choose one to test
+        </h3>
+        <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+          Welcome, deposit, withdrawal, transfer, conversion, loan, KYC,
+          plan payment, support and more. Choose any template from the
+          dropdown or tap a button below, preview it, then send a test to
+          your email.
+        </p>
+        <div className="mt-4">
+          <label htmlFor="template-tester-select" className={labelClass}>
+            Choose email template
+          </label>
+          <select
+            id="template-tester-select"
+            value={testerTemplate}
+            onChange={(event) =>
+              setTesterTemplate(event.target.value as EmailTemplate)
+            }
+            className={inputClass}
+          >
+            {EMAIL_TEMPLATE_TESTS.map((info) => (
+              <option key={info.id} value={info.id}>
+                {info.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {EMAIL_TEMPLATE_TESTS.map((info) => (
+                <button
+                  key={info.id}
+                  type="button"
+                  onClick={() => setTesterTemplate(info.id)}
+                  aria-pressed={testerTemplate === info.id}
+                  className={`min-h-11 w-full rounded-2xl border px-3 py-2.5 text-left transition ${
+                    testerTemplate === info.id
+                      ? "border-[#13294b] bg-[#13294b]/5 dark:border-[#c9a227] dark:bg-white/5"
+                      : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
+                  }`}
+                >
+                  <span className="block text-sm font-extrabold text-slate-800 dark:text-slate-100">
+                    {info.name}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-5 text-slate-500 dark:text-slate-400">
+                    {info.when}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4">
+              <label htmlFor="template-test-recipient" className={labelClass}>
+                Test recipient email
+              </label>
+              <input
+                id="template-test-recipient"
+                type="email"
+                value={testEmail}
+                onChange={(event) => {
+                  setTestEmailTouched(true);
+                  setTestEmail(event.target.value);
+                }}
+                placeholder="Enter Resend account email"
+                className={inputClass}
+              />
+              <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                Same test recipient as above. Until your domain is verified
+                in Resend, test emails only deliver to the email you used to
+                create your Resend account.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={sending !== null || !testEmail.trim()}
+              onClick={() => void handleTemplateTest()}
+              className={`${smallPrimaryButtonClass} mt-4`}
+            >
+              {sending === "template" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden />
+              )}
+              Send {testerInfo.name} test
+            </button>
+          </div>
+
+          <div aria-label="Template preview">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Subject:{" "}
+              <span className="font-bold text-slate-800 dark:text-slate-100">
+                {testerInfo.subject}
+              </span>
+            </p>
+            <div className="mt-3 overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700">
+              <div className="bg-[#13294b] px-6 py-4 text-lg font-extrabold tracking-wide text-white">
+                NOVA BANK
+              </div>
+              <div className="h-1 bg-[#c9a227]" />
+              <div className="bg-white p-6 dark:bg-slate-900">
+                {testerInfo.id === "greeting" ? (
+                  <div className="rounded-3xl bg-[#13294b] px-6 py-8 text-center">
+                    <p className="text-xs font-extrabold tracking-[3px] text-[#c9a227]">
+                      NOVA BANK
+                    </p>
+                    <p className="mt-3 text-3xl font-extrabold text-white">
+                      Season's Greetings
+                    </p>
+                    <div className="mx-auto mt-4 h-1 w-16 rounded bg-[#c9a227]" />
+                  </div>
+                ) : (
+                  <p className="text-2xl font-extrabold text-[#13294b] dark:text-white">
+                    {testerInfo.heading}
+                  </p>
+                )}
+                <p className="mt-5 text-slate-700 dark:text-slate-200">
+                  Hello John,
+                </p>
+                <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700 dark:text-slate-200">
+                  {testerInfo.intro}
+                </p>
+                {testerRows.length > 0 && (
+                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+                    {testerRows.map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="flex items-center justify-between gap-4 px-4 py-3 odd:bg-slate-50 dark:odd:bg-slate-800/60"
+                      >
+                        <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                          {label}
+                        </span>
+                        <span className="text-right text-sm font-bold text-slate-800 dark:text-slate-100">
+                          {value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
+                  Thank you for banking with Nova Bank.
+                </p>
+                <p className="mt-4 text-[10px] leading-4 text-slate-400 opacity-35">
+                  Nova Bank is a digital banking demonstration platform.
+                  Balances are simulated and no real funds are held or moved.
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-slate-400 dark:text-slate-500">
+              Preview uses sample data (John Doe, sample amounts and
+              references). Real emails use each customer's own name, amount
+              and reference.
+            </p>
+          </div>
+        </div>
+      </section>
+
+
+      <h3 className="mt-8 text-lg font-extrabold text-slate-900 dark:text-white">Broadcast to customers</h3>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <section className={cardClass}>
           <h3 className="font-extrabold text-slate-900 dark:text-white">
@@ -689,147 +852,6 @@ export default function EmailBroadcastAdmin() {
           </p>
         </section>
       </div>
-
-      <section className={`${cardClass} mt-5`} aria-label="Email templates tester">
-        <h3 className="font-extrabold text-slate-900 dark:text-white">
-          Templates tester
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
-          Every automatic email Nova Bank sends is listed below. Pick one to
-          preview it with sample data, then send a test to your email to see
-          exactly what customers receive.
-        </p>
-
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <div>
-            <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
-              {EMAIL_TEMPLATE_TESTS.map((info) => (
-                <button
-                  key={info.id}
-                  type="button"
-                  onClick={() => setTesterTemplate(info.id)}
-                  aria-pressed={testerTemplate === info.id}
-                  className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
-                    testerTemplate === info.id
-                      ? "border-[#13294b] bg-[#13294b]/5 dark:border-[#c9a227] dark:bg-white/5"
-                      : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
-                  }`}
-                >
-                  <span className="block text-sm font-extrabold text-slate-800 dark:text-slate-100">
-                    {info.name}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-5 text-slate-500 dark:text-slate-400">
-                    {info.when}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4">
-              <label htmlFor="template-test-recipient" className={labelClass}>
-                Test recipient email
-              </label>
-              <input
-                id="template-test-recipient"
-                type="email"
-                value={testEmail}
-                onChange={(event) => {
-                  setTestEmailTouched(true);
-                  setTestEmail(event.target.value);
-                }}
-                placeholder="Enter Resend account email"
-                className={inputClass}
-              />
-              <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                Same test recipient as above. Until your domain is verified
-                in Resend, test emails only deliver to the email you used to
-                create your Resend account.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              disabled={sending !== null || !testEmail.trim()}
-              onClick={() => void handleTemplateTest()}
-              className={`${smallPrimaryButtonClass} mt-4`}
-            >
-              {sending === "template" ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden />
-              )}
-              Send {testerInfo.name} test
-            </button>
-          </div>
-
-          <div aria-label="Template preview">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Subject:{" "}
-              <span className="font-bold text-slate-800 dark:text-slate-100">
-                {testerInfo.subject}
-              </span>
-            </p>
-            <div className="mt-3 overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700">
-              <div className="bg-[#13294b] px-6 py-4 text-lg font-extrabold tracking-wide text-white">
-                NOVA BANK
-              </div>
-              <div className="h-1 bg-[#c9a227]" />
-              <div className="bg-white p-6 dark:bg-slate-900">
-                {testerInfo.id === "greeting" ? (
-                  <div className="rounded-3xl bg-[#13294b] px-6 py-8 text-center">
-                    <p className="text-xs font-extrabold tracking-[3px] text-[#c9a227]">
-                      NOVA BANK
-                    </p>
-                    <p className="mt-3 text-3xl font-extrabold text-white">
-                      Season's Greetings
-                    </p>
-                    <div className="mx-auto mt-4 h-1 w-16 rounded bg-[#c9a227]" />
-                  </div>
-                ) : (
-                  <p className="text-2xl font-extrabold text-[#13294b] dark:text-white">
-                    {testerInfo.heading}
-                  </p>
-                )}
-                <p className="mt-5 text-slate-700 dark:text-slate-200">
-                  Hello John,
-                </p>
-                <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700 dark:text-slate-200">
-                  {testerInfo.intro}
-                </p>
-                {testerRows.length > 0 && (
-                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
-                    {testerRows.map(([label, value]) => (
-                      <div
-                        key={label}
-                        className="flex items-center justify-between gap-4 px-4 py-3 odd:bg-slate-50 dark:odd:bg-slate-800/60"
-                      >
-                        <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                          {label}
-                        </span>
-                        <span className="text-right text-sm font-bold text-slate-800 dark:text-slate-100">
-                          {value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
-                  Thank you for banking with Nova Bank.
-                </p>
-                <p className="mt-4 text-[10px] leading-4 text-slate-400 opacity-35">
-                  Nova Bank is a digital banking demonstration platform.
-                  Balances are simulated and no real funds are held or moved.
-                </p>
-              </div>
-            </div>
-            <p className="mt-3 text-xs leading-5 text-slate-400 dark:text-slate-500">
-              Preview uses sample data (John Doe, sample amounts and
-              references). Real emails use each customer's own name, amount
-              and reference.
-            </p>
-          </div>
-        </div>
-      </section>
 
       <section className={`${cardClass} mt-5`}>
         <h3 className="font-extrabold text-slate-900 dark:text-white">
