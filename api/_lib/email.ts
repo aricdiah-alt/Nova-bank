@@ -305,7 +305,7 @@ function layout(copy: TemplateCopy, data: EmailData, marketing: boolean): string
   <p style="color:#64748b;font-size:14px;line-height:1.6;margin:28px 0 0">Thank you for banking with Nova Bank.</p>
 </td></tr>
 <tr><td style="padding:20px 32px;background:#f8fafc;border-top:1px solid #e2e8f0">
-  <p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:0">${esc(DISCLOSURE)}</p>
+  <p style="color:#a8b3c0;font-size:10px;line-height:1.5;margin:0;opacity:0.35">${esc(DISCLOSURE)}</p>
   ${unsubscribe}
 </td></tr>
 </table>
