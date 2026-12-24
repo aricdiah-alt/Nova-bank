@@ -7,7 +7,12 @@ import {
   labelClass,
 } from "../banking";
 import { Pagination, usePagination } from "../Pagination";
-import { sendBroadcastEmail } from "../../lib/email";
+import {
+  sendBroadcastEmail,
+  sendTemplateTestEmail,
+  type EmailData,
+  type EmailTemplate,
+} from "../../lib/email";
 import { requireSupabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import {
@@ -32,6 +37,234 @@ interface EmailLog {
 const GREETING_MESSAGE =
   "Season's Greetings from all of us at Nova Bank. Thank you for being part of our journey this year. Wishing you a joyful season and a prosperous New Year.";
 
+interface TemplateInfo {
+  id: EmailTemplate;
+  name: string;
+  when: string;
+  subject: string;
+  heading: string;
+  intro: string;
+  sample: EmailData;
+}
+
+/** Every email template, with sample data for preview and test sends. */
+const EMAIL_TEMPLATE_TESTS: TemplateInfo[] = [
+  {
+    id: "welcome",
+    name: "Welcome",
+    when: "When a new customer signs up",
+    subject: "Welcome to Nova Bank",
+    heading: "Welcome to Nova Bank",
+    intro:
+      "Your Nova Bank account is ready. You can now add money, transfer, save with DPS and FDR, and apply for loans from your dashboard.",
+    sample: { name: "John Doe" },
+  },
+  {
+    id: "deposit_approved",
+    name: "Deposit approved",
+    when: "When admin approves a deposit request",
+    subject: "Your deposit has been approved",
+    heading: "Deposit approved",
+    intro: "Good news, your deposit has been approved and credited to your wallet.",
+    sample: {
+      name: "John Doe",
+      amount: "500.00 USDT",
+      detail: "Crypto wallet (USDT-TRC20)",
+      reference: "NB-DEP-100245",
+    },
+  },
+  {
+    id: "deposit_rejected",
+    name: "Deposit rejected",
+    when: "When admin rejects a deposit request",
+    subject: "Your deposit could not be approved",
+    heading: "Deposit not approved",
+    intro:
+      "We could not approve your deposit. Please check the amount and network, then try again or contact support.",
+    sample: {
+      name: "John Doe",
+      amount: "500.00 USDT",
+      detail: "Crypto wallet (USDT-TRC20)",
+      reference: "NB-DEP-100245",
+    },
+  },
+  {
+    id: "withdrawal",
+    name: "Withdrawal",
+    when: "When a customer completes a withdrawal",
+    subject: "Withdrawal successful",
+    heading: "Withdrawal successful",
+    intro: "Your withdrawal has been completed.",
+    sample: {
+      name: "John Doe",
+      amount: "$250.00",
+      detail: "To external bank account",
+      reference: "NB-WDL-884120",
+    },
+  },
+  {
+    id: "transfer_sent",
+    name: "Transfer sent",
+    when: "When a customer sends a transfer",
+    subject: "Transfer successful",
+    heading: "Transfer successful",
+    intro: "Your transfer has been sent successfully.",
+    sample: {
+      name: "John Doe",
+      amount: "$1,000.00",
+      detail: "To Jane Smith, Other Bank",
+      reference: "NB-TRF-552310",
+    },
+  },
+  {
+    id: "transfer_received",
+    name: "Transfer received",
+    when: "When money is credited to a customer",
+    subject: "You received money",
+    heading: "Money received",
+    intro: "Money has been credited to your Nova Bank account.",
+    sample: {
+      name: "John Doe",
+      amount: "$1,000.00",
+      detail: "From Jane Smith",
+      reference: "NB-TRF-552311",
+    },
+  },
+  {
+    id: "conversion",
+    name: "Wallet conversion",
+    when: "When a customer converts between wallets",
+    subject: "Wallet conversion complete",
+    heading: "Conversion complete",
+    intro: "Your wallet conversion has been completed.",
+    sample: {
+      name: "John Doe",
+      amount: "$500.00",
+      detail: "USD wallet to Euro wallet, received 460.00 EUR",
+      reference: "NB-CNV-330145",
+    },
+  },
+  {
+    id: "loan_approved",
+    name: "Loan approved",
+    when: "When admin approves a loan application",
+    subject: "Your loan has been approved",
+    heading: "Loan approved",
+    intro:
+      "Congratulations, your loan application has been approved and the money has been paid into your account. Repayments are shown in your dashboard.",
+    sample: {
+      name: "John Doe",
+      amount: "$5,000.00",
+      detail: "12 months at 12% APR",
+      reference: "NB-LOAN-20451",
+    },
+  },
+  {
+    id: "loan_rejected",
+    name: "Loan rejected",
+    when: "When admin rejects a loan application",
+    subject: "Update on your loan application",
+    heading: "Loan application update",
+    intro:
+      "We could not approve your loan application this time. You can review your details and apply again from your dashboard.",
+    sample: {
+      name: "John Doe",
+      amount: "$5,000.00",
+      detail: "12 months at 12% APR",
+      reference: "NB-LOAN-20451",
+    },
+  },
+  {
+    id: "kyc_approved",
+    name: "KYC approved",
+    when: "When admin approves ID verification",
+    subject: "Your ID verification is approved",
+    heading: "KYC approved",
+    intro:
+      "Your identity verification has been approved. You now have full access to loans, DPS and FDR plans.",
+    sample: { name: "John Doe", reference: "NB-KYC-77812" },
+  },
+  {
+    id: "kyc_rejected",
+    name: "KYC rejected",
+    when: "When admin rejects ID verification",
+    subject: "Your ID verification needs attention",
+    heading: "KYC not approved",
+    intro:
+      "We could not approve your ID verification. Please sign in, check your details and submit again.",
+    sample: { name: "John Doe", reference: "NB-KYC-77812" },
+  },
+  {
+    id: "plan_payment_approved",
+    name: "Plan payment approved",
+    when: "When admin approves a DPS or FDR payment",
+    subject: "Your plan payment has been approved",
+    heading: "Plan activated",
+    intro:
+      "Your payment has been approved and your savings plan is now active. You can track it in your dashboard.",
+    sample: {
+      name: "John Doe",
+      amount: "$2,000.00",
+      detail: "FDR plan, 12 months",
+      reference: "NB-PLAN-61027",
+    },
+  },
+  {
+    id: "plan_payment_rejected",
+    name: "Plan payment rejected",
+    when: "When admin rejects a DPS or FDR payment",
+    subject: "Your plan payment could not be approved",
+    heading: "Plan payment not approved",
+    intro:
+      "We could not approve your plan payment, so the plan was not activated. Please contact support if you already sent the money.",
+    sample: {
+      name: "John Doe",
+      amount: "$2,000.00",
+      detail: "FDR plan, 12 months",
+      reference: "NB-PLAN-61027",
+    },
+  },
+  {
+    id: "support_reply",
+    name: "Support reply",
+    when: "When admin replies to a support ticket",
+    subject: "Re: Help with my transfer",
+    heading: "Support reply",
+    intro:
+      "Thank you for contacting us. Your transfer has been checked and completed successfully. Please let us know if you need anything else.",
+    sample: {
+      name: "John Doe",
+      subject: "Help with my transfer",
+      message:
+        "Thank you for contacting us. Your transfer has been checked and completed successfully. Please let us know if you need anything else.",
+    },
+  },
+  {
+    id: "greeting",
+    name: "Season's Greetings",
+    when: "Admin broadcast greeting",
+    subject: "Season's Greetings from Nova Bank",
+    heading: "Season's Greetings",
+    intro: GREETING_MESSAGE,
+    sample: { name: "John Doe" },
+  },
+  {
+    id: "custom",
+    name: "Custom message",
+    when: "Admin broadcast custom message",
+    subject: "Important update from Nova Bank",
+    heading: "Important update from Nova Bank",
+    intro:
+      "We have an important update for you. Sign in to your Nova Bank dashboard to see what is new.",
+    sample: {
+      name: "John Doe",
+      subject: "Important update from Nova Bank",
+      message:
+        "We have an important update for you. Sign in to your Nova Bank dashboard to see what is new.",
+    },
+  },
+];
+
 export default function EmailBroadcastAdmin() {
   const { profileList } = useProfiles();
   const { user } = useAuth();
@@ -43,7 +276,11 @@ export default function EmailBroadcastAdmin() {
   const [audience, setAudience] = useState<"all" | "selected">("all");
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [sending, setSending] = useState<"test" | "broadcast" | null>(null);
+  const [sending, setSending] = useState<
+    "test" | "broadcast" | "template" | null
+  >(null);
+  const [testerTemplate, setTesterTemplate] =
+    useState<EmailTemplate>("deposit_approved");
   const [confirmSend, setConfirmSend] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +391,48 @@ export default function EmailBroadcastAdmin() {
       setSending(null);
     }
   }
+
+  async function handleTemplateTest() {
+    const info = EMAIL_TEMPLATE_TESTS.find((t) => t.id === testerTemplate);
+    if (!info) return;
+    setSending("template");
+    setError(null);
+    setSuccess(null);
+    try {
+      const result = await sendTemplateTestEmail(
+        info.id,
+        info.sample,
+        testEmail.trim(),
+      );
+      if (result.configured === false) {
+        setNotConfigured(true);
+        setError(result.error ?? "Email is not configured yet.");
+        return;
+      }
+      setNotConfigured(false);
+      if (result.ok) {
+        setSuccess(
+          `${info.name} test email sent to ${testEmail.trim()}. Check that inbox.`,
+        );
+      } else {
+        setError(result.error ?? "The test email could not be sent.");
+      }
+      await loadLogs();
+    } finally {
+      setSending(null);
+    }
+  }
+
+  const testerInfo =
+    EMAIL_TEMPLATE_TESTS.find((t) => t.id === testerTemplate) ??
+    EMAIL_TEMPLATE_TESTS[0];
+  const testerRows: [string, string][] = [];
+  if (testerInfo.sample.amount)
+    testerRows.push(["Amount", testerInfo.sample.amount]);
+  if (testerInfo.sample.detail)
+    testerRows.push(["Details", testerInfo.sample.detail]);
+  if (testerInfo.sample.reference)
+    testerRows.push(["Reference", testerInfo.sample.reference]);
 
   const recipientCount =
     audience === "all" ? profileList.length : selectedIds.size;
@@ -410,6 +689,147 @@ export default function EmailBroadcastAdmin() {
           </p>
         </section>
       </div>
+
+      <section className={`${cardClass} mt-5`} aria-label="Email templates tester">
+        <h3 className="font-extrabold text-slate-900 dark:text-white">
+          Templates tester
+        </h3>
+        <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+          Every automatic email Nova Bank sends is listed below. Pick one to
+          preview it with sample data, then send a test to your email to see
+          exactly what customers receive.
+        </p>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <div>
+            <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
+              {EMAIL_TEMPLATE_TESTS.map((info) => (
+                <button
+                  key={info.id}
+                  type="button"
+                  onClick={() => setTesterTemplate(info.id)}
+                  aria-pressed={testerTemplate === info.id}
+                  className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
+                    testerTemplate === info.id
+                      ? "border-[#13294b] bg-[#13294b]/5 dark:border-[#c9a227] dark:bg-white/5"
+                      : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
+                  }`}
+                >
+                  <span className="block text-sm font-extrabold text-slate-800 dark:text-slate-100">
+                    {info.name}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-5 text-slate-500 dark:text-slate-400">
+                    {info.when}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4">
+              <label htmlFor="template-test-recipient" className={labelClass}>
+                Test recipient email
+              </label>
+              <input
+                id="template-test-recipient"
+                type="email"
+                value={testEmail}
+                onChange={(event) => {
+                  setTestEmailTouched(true);
+                  setTestEmail(event.target.value);
+                }}
+                placeholder="Enter Resend account email"
+                className={inputClass}
+              />
+              <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                Same test recipient as above. Until your domain is verified
+                in Resend, test emails only deliver to the email you used to
+                create your Resend account.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={sending !== null || !testEmail.trim()}
+              onClick={() => void handleTemplateTest()}
+              className={`${smallPrimaryButtonClass} mt-4`}
+            >
+              {sending === "template" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Send className="h-4 w-4" aria-hidden />
+              )}
+              Send {testerInfo.name} test
+            </button>
+          </div>
+
+          <div aria-label="Template preview">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Subject:{" "}
+              <span className="font-bold text-slate-800 dark:text-slate-100">
+                {testerInfo.subject}
+              </span>
+            </p>
+            <div className="mt-3 overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700">
+              <div className="bg-[#13294b] px-6 py-4 text-lg font-extrabold tracking-wide text-white">
+                NOVA BANK
+              </div>
+              <div className="h-1 bg-[#c9a227]" />
+              <div className="bg-white p-6 dark:bg-slate-900">
+                {testerInfo.id === "greeting" ? (
+                  <div className="rounded-3xl bg-[#13294b] px-6 py-8 text-center">
+                    <p className="text-xs font-extrabold tracking-[3px] text-[#c9a227]">
+                      NOVA BANK
+                    </p>
+                    <p className="mt-3 text-3xl font-extrabold text-white">
+                      Season's Greetings
+                    </p>
+                    <div className="mx-auto mt-4 h-1 w-16 rounded bg-[#c9a227]" />
+                  </div>
+                ) : (
+                  <p className="text-2xl font-extrabold text-[#13294b] dark:text-white">
+                    {testerInfo.heading}
+                  </p>
+                )}
+                <p className="mt-5 text-slate-700 dark:text-slate-200">
+                  Hello John,
+                </p>
+                <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700 dark:text-slate-200">
+                  {testerInfo.intro}
+                </p>
+                {testerRows.length > 0 && (
+                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+                    {testerRows.map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="flex items-center justify-between gap-4 px-4 py-3 odd:bg-slate-50 dark:odd:bg-slate-800/60"
+                      >
+                        <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                          {label}
+                        </span>
+                        <span className="text-right text-sm font-bold text-slate-800 dark:text-slate-100">
+                          {value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
+                  Thank you for banking with Nova Bank.
+                </p>
+                <p className="mt-4 text-[10px] leading-4 text-slate-400 opacity-35">
+                  Nova Bank is a digital banking demonstration platform.
+                  Balances are simulated and no real funds are held or moved.
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-slate-400 dark:text-slate-500">
+              Preview uses sample data (John Doe, sample amounts and
+              references). Real emails use each customer's own name, amount
+              and reference.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section className={`${cardClass} mt-5`}>
         <h3 className="font-extrabold text-slate-900 dark:text-white">
