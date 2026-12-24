@@ -9,6 +9,7 @@ import {
   labelClass,
 } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
+import { sendTransactionalEmail } from "../../lib/email";
 import { formatTxDateTime } from "../../lib/banking";
 import type { IdVerification } from "../../lib/types";
 import {
@@ -186,6 +187,11 @@ export default function IdVerificationAdmin() {
         p_note: note || null,
       });
       if (error) throw error;
+      void sendTransactionalEmail(
+        status === "approved" ? "kyc_approved" : "kyc_rejected",
+        { name: record.legal_name, detail: note || undefined },
+        { recipientUserId: record.user_id },
+      );
       setPendingReview(null);
       setSuccess(
         `${record.legal_name} has been ${status === "approved" ? "approved" : "rejected"}.`,

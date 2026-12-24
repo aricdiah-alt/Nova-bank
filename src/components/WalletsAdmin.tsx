@@ -12,6 +12,7 @@ import {
   secondaryButtonClass,
 } from "./banking";
 import { requireSupabase } from "../lib/supabase";
+import { sendTransactionalEmail } from "../lib/email";
 import { formatWalletAmount } from "../lib/format";
 import { formatTxDateTime, parseWalletAmount } from "../lib/banking";
 import {
@@ -292,6 +293,16 @@ export default function WalletsAdmin() {
       );
       if (error) throw error;
       const format = walletTxFormat(request.currency, types ?? []);
+      void sendTransactionalEmail(
+        action === "approve" ? "deposit_approved" : "deposit_rejected",
+        {
+          name: request.customerName,
+          amount: formatWalletAmount(format.symbol, format.decimals, Number(request.amount)),
+          detail: `${request.currency} wallet`,
+          reference: request.reference ?? undefined,
+        },
+        { recipientUserId: request.user_id },
+      );
       setSuccess(
         action === "approve"
           ? `Deposit approved. ${formatWalletAmount(format.symbol, format.decimals, Number(request.amount))} credited to ${request.customerName} ${request.currency} wallet.`

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pagination, usePagination } from "../Pagination";
 import { ErrorBanner, SkeletonRows, SuccessBanner } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
+import { sendTransactionalEmail } from "../../lib/email";
 import { formatUsd } from "../../lib/format";
 import { formatTxDate, formatTxDateTime } from "../../lib/banking";
 import type { DpsPlan, PaymentRequest } from "../../lib/types";
@@ -177,6 +178,11 @@ export default function DpsAdmin() {
         { p_request_id: request.id, p_approve: approve },
       );
       if (rpcError) throw rpcError;
+      void sendTransactionalEmail(
+        approve ? "plan_payment_approved" : "plan_payment_rejected",
+        { amount: formatUsd(Number(plan.monthly_amount)), reference: request.reference ?? undefined },
+        { recipientUserId: plan.user_id },
+      );
       setReviewPending(null);
       setSuccess(
         approve

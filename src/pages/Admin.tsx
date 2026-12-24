@@ -48,6 +48,8 @@ import IdVerificationAdmin from "../components/admin/IdVerificationAdmin";
 import BusinessAccountsAdmin from "../components/admin/BusinessAccountsAdmin";
 import NotificationsAdmin from "../components/admin/NotificationsAdmin";
 import UsersAdmin from "../components/admin/UsersAdmin";
+import EmailBroadcastAdmin from "../components/admin/EmailBroadcastAdmin";
+import { sendTransactionalEmail } from "../lib/email";
 import { Pagination, usePagination } from "../components/Pagination";
 import Logo from "../components/Logo";
 import UserAvatar from "../components/UserAvatar";
@@ -108,7 +110,8 @@ type AdminTab =
   | "business-accounts"
   | "support"
   | "id-verification"
-  | "notifications";
+  | "notifications"
+  | "email-broadcast";
 
 interface AdminData {
   profiles: Profile[];
@@ -192,6 +195,7 @@ const NAV_CATEGORIES: { label: string; tabs: AdminTabItem[] }[] = [
     tabs: [
       { id: "faqs", label: "FAQs", icon: CircleHelp },
       { id: "newsletter", label: "Newsletter", icon: Mail },
+      { id: "email-broadcast", label: "Email broadcast", icon: Mail },
     ],
   },
 ];
@@ -1256,10 +1260,16 @@ export default function Admin() {
                               runAction(
                                 `loan-${loan.id}`,
                                 `Loan approved and paid to ${ownerName(loan.user_id)}.`,
-                                () =>
-                                  callRpc("approve_loan", {
+                                async () => {
+                                  await callRpc("approve_loan", {
                                     p_loan_id: loan.id,
-                                  }),
+                                  });
+                                  void sendTransactionalEmail(
+                                    "loan_approved",
+                                    { amount: formatUsd(Number(loan.principal)) },
+                                    { recipientUserId: loan.user_id },
+                                  );
+                                },
                               ),
                           })
                         }
@@ -1280,10 +1290,16 @@ export default function Admin() {
                               runAction(
                                 `loan-${loan.id}`,
                                 "Loan application rejected.",
-                                () =>
-                                  callRpc("reject_loan", {
+                                async () => {
+                                  await callRpc("reject_loan", {
                                     p_loan_id: loan.id,
-                                  }),
+                                  });
+                                  void sendTransactionalEmail(
+                                    "loan_rejected",
+                                    { amount: formatUsd(Number(loan.principal)) },
+                                    { recipientUserId: loan.user_id },
+                                  );
+                                },
                               ),
                           })
                         }
@@ -1702,6 +1718,8 @@ export default function Admin() {
                 <FaqsAdmin />
               ) : tab === "newsletter" ? (
                 <NewsletterAdmin />
+              ) : tab === "email-broadcast" ? (
+                <EmailBroadcastAdmin />
               ) : tab === "wallets" ? (
                 <WalletsAdmin />
               ) : tab === "payment-links" ? (

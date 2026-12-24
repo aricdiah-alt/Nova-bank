@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
+import { sendTransactionalEmail } from "../lib/email";
 import {
   TRANSFER_FAILED_PATH,
   isTransfersDisabledError,
@@ -307,6 +308,11 @@ export default function WalletSend() {
         to_balance?: number;
       } | null;
       const reference = result?.reference ?? "";
+      void sendTransactionalEmail("conversion", {
+        amount: formatWalletAmount(destination.symbol, destination.decimals, convertedAmount),
+        detail: `${wallet.name} to ${destination.name}`,
+        reference: reference || undefined,
+      });
       setSuccess({
         title: "Conversion successful",
         message: `You converted ${formatWalletAmount(wallet.symbol, wallet.decimals, value)} to ${formatWalletAmount(destination.symbol, destination.decimals, convertedAmount)} in your ${destination.name}. Reference ${reference.slice(0, 8).toUpperCase()}.`,
@@ -396,6 +402,11 @@ export default function WalletSend() {
         new_balance?: number;
       } | null;
       const reference = result?.reference ?? "";
+      void sendTransactionalEmail("transfer_sent", {
+        amount: formatWalletAmount(wallet.symbol, wallet.decimals, value),
+        detail: `${recipientName.trim()} at ${receiverBank.trim()}`,
+        reference: reference || undefined,
+      });
       setSuccess({
         title: "Transfer successful",
         message: `${formatWalletAmount(wallet.symbol, wallet.decimals, value)} sent from ${senderName.trim()} to ${recipientName.trim()} at ${receiverBank.trim()}, account ${maskAccountNumber(accountNumber.trim())}. Reference ${reference.slice(0, 8).toUpperCase()}.${

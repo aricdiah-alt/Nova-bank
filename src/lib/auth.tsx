@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, requireSupabase, supabase } from "./supabase";
+import { sendTransactionalEmail } from "./email";
 import { DEFAULT_AVATAR_COLOUR, isAvatarColourId } from "./avatar";
 
 interface AuthContextValue {
@@ -169,6 +170,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: { data: { full_name: fullName }, emailRedirectTo },
     });
     if (error) throw error;
+    if (data.session) {
+      void sendTransactionalEmail("welcome", { name: fullName });
+    }
     return { hasSession: Boolean(data.session) };
   }
 

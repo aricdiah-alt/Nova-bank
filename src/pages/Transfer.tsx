@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
+import { sendTransactionalEmail } from "../lib/email";
 import {
   TRANSFER_FAILED_PATH,
   isTransfersDisabledError,
@@ -306,6 +307,10 @@ export default function Transfer() {
         setSentTo(destinationLabel);
         setSlip(null);
       }
+      void sendTransactionalEmail("transfer_sent", {
+        amount: formatUsd(value),
+        detail: destinationLabel,
+      });
       setStep("success");
       // Refresh balances in the background for the next transfer.
       void fetchAccounts().then(setAccounts).catch(() => undefined);

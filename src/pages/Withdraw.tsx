@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
+import { sendTransactionalEmail } from "../lib/email";
 import { formatUsd } from "../lib/format";
 import {
   accountLabel,
@@ -132,6 +133,10 @@ export default function Withdraw() {
       if (rpcError) throw rpcError;
       const newBalance = (data as { new_balance?: number } | null)
         ?.new_balance;
+      void sendTransactionalEmail("withdrawal", {
+        amount: formatUsd(parsed),
+        detail: methodLabel,
+      });
       setSuccess({
         amount: parsed,
         account,

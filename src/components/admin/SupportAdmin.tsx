@@ -11,6 +11,7 @@ import {
   secondaryButtonClass,
 } from "../banking";
 import { requireSupabase } from "../../lib/supabase";
+import { sendTransactionalEmail } from "../../lib/email";
 import { formatTxDateTime } from "../../lib/banking";
 import type { SupportTicket } from "../../lib/types";
 import {
@@ -176,6 +177,13 @@ export default function SupportAdmin() {
         p_status: status,
       });
       if (error) throw error;
+      if (reply.trim()) {
+        void sendTransactionalEmail(
+          "support_reply",
+          { subject: ticket.subject, message: reply },
+          { recipientUserId: ticket.user_id },
+        );
+      }
       setConfirmClose(false);
       setReplyDraft(reply);
       setStatusDraft(status);
