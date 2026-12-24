@@ -9,6 +9,7 @@ import {
 import { Pagination, usePagination } from "../Pagination";
 import { sendBroadcastEmail } from "../../lib/email";
 import { requireSupabase } from "../../lib/supabase";
+import { useAuth } from "../../lib/auth";
 import {
   AdminSectionHeader,
   SearchBox,
@@ -33,6 +34,9 @@ const GREETING_MESSAGE =
 
 export default function EmailBroadcastAdmin() {
   const { profileList } = useProfiles();
+  const { user } = useAuth();
+  const [testEmail, setTestEmail] = useState("");
+  const [testEmailTouched, setTestEmailTouched] = useState(false);
   const [template, setTemplate] = useState<"greeting" | "custom">("greeting");
   const [subject, setSubject] = useState("Season's Greetings from Nova Bank");
   const [message, setMessage] = useState(GREETING_MESSAGE);
@@ -68,6 +72,12 @@ export default function EmailBroadcastAdmin() {
   useEffect(() => {
     void loadLogs();
   }, [loadLogs]);
+
+  // Prefill the test recipient with the admin email; the admin can change
+  // it to the email used for the Resend account.
+  useEffect(() => {
+    if (!testEmailTouched && user?.email) setTestEmail(user.email);
+  }, [testEmailTouched, user?.email]);
 
   const visibleProfiles = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -119,6 +129,7 @@ export default function EmailBroadcastAdmin() {
           kind === "broadcast" && audience === "selected"
             ? [...selectedIds]
             : undefined,
+        testEmail: kind === "test" ? testEmail.trim() : undefined,
       });
       if (result.configured === false) {
         setNotConfigured(true);
@@ -129,7 +140,7 @@ export default function EmailBroadcastAdmin() {
       if (result.ok) {
         setSuccess(
           kind === "test"
-            ? "Test email sent to your admin email address. Check your inbox."
+            ? `Test email sent to ${testEmail.trim() || "your admin email address"}. Check that inbox.`
             : `Broadcast sent to ${result.sent ?? 0} customer${result.sent === 1 ? "" : "s"}.`,
         );
       } else {
@@ -274,10 +285,32 @@ export default function EmailBroadcastAdmin() {
               </div>
             )}
 
+            <div>
+              <label htmlFor="email-test-recipient" className={labelClass}>
+                Test recipient email
+              </label>
+              <input
+                id="email-test-recipient"
+                type="email"
+                value={testEmail}
+                onChange={(event) => {
+                  setTestEmailTouched(true);
+                  setTestEmail(event.target.value);
+                }}
+                placeholder="Enter Resend account email"
+                className={inputClass}
+              />
+              <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                Until your domain is verified in Resend, test emails only
+                deliver to the email you used to create your Resend account.
+                Enter that email here.
+              </p>
+            </div>
+
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                disabled={sending !== null}
+                disabled={sending !== null || !testEmail.trim()}
                 onClick={() => void handleSend("test")}
                 className={smallButtonClass}
               >

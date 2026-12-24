@@ -25,9 +25,11 @@ interface ProfileRow {
  *   template: "greeting" | "custom",
  *   subject?, message?, html?,
  *   audience: "all" | "selected" | "test",
- *   recipientUserIds?: string[]
+ *   recipientUserIds?: string[], testEmail?: string
  * }
- * "test" sends only to the admin's own email.
+ * "test" sends only to testEmail when given (validated), otherwise to
+ * the admin's own email. Resend's test sender only delivers to the
+ * Resend account owner's email until a domain is verified.
  */
 export default async function handler(req: any, res: any): Promise<void> {
   if (req.method !== "POST") {
@@ -55,6 +57,7 @@ export default async function handler(req: any, res: any): Promise<void> {
     html?: string;
     audience?: string;
     recipientUserIds?: string[];
+    testEmail?: string;
   };
   const template: EmailTemplate =
     body.template === "greeting" ? "greeting" : "custom";
@@ -75,7 +78,17 @@ export default async function handler(req: any, res: any): Promise<void> {
 
   let recipients: ProfileRow[] = [];
   if (audience === "test") {
-    recipients = [{ id: caller.id, email: caller.email, full_name: null }];
+    const testEmail = (body.testEmail ?? "").trim().toLowerCase();
+    if (testEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail)) {
+      json(res, 400, {
+        ok: false,
+        error: "Enter a valid test recipient email address.",
+      });
+      return;
+    }
+    recipients = [
+      { id: caller.id, email: testEmail || caller.email, full_name: null },
+    ];
   } else {
     const select = "id,email,full_name,marketing_opt_out";
     let path = `profiles?select=${select}&limit=5000`;

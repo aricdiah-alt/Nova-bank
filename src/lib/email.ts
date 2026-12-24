@@ -72,6 +72,8 @@ export interface BroadcastPayload {
   message?: string;
   audience: "all" | "selected" | "test";
   recipientUserIds?: string[];
+  /** Test audience only: send the test to this email instead of the admin profile email. */
+  testEmail?: string;
 }
 
 export interface BroadcastResult {
