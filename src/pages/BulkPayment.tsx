@@ -32,6 +32,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../components/banking";
+import PinConfirmModal from "../components/PinConfirmModal";
 
 const MAX_ROWS = 10;
 
@@ -77,6 +78,7 @@ export default function BulkPayment() {
   const [step, setStep] = useState<"form" | "review" | "results">("form");
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const [results, setResults] = useState<Record<number, RowResult>>({});
   const [finalBalance, setFinalBalance] = useState<number | null>(null);
 
@@ -169,12 +171,19 @@ export default function BulkPayment() {
     setStep("review");
   }
 
+  // Confirm button: check the admin transfer switch, then ask for the
+  // transaction PIN. Payments only run after the PIN check.
   async function sendAll() {
     if (!fromAccount || sending) return;
     if (!(await transfersAllowed(user?.id))) {
       navigate(TRANSFER_FAILED_PATH);
       return;
     }
+    setPinOpen(true);
+  }
+
+  async function executeSendAll() {
+    if (!fromAccount || sending) return;
     setSending(true);
     setStep("results");
     const initial: Record<number, RowResult> = {};
@@ -659,6 +668,15 @@ export default function BulkPayment() {
           </div>
         </form>
       )}
+
+      <PinConfirmModal
+        open={pinOpen}
+        userId={user?.id}
+        confirmLabel="Confirm payments"
+        summary={`Confirm sending ${rows.length} payment${rows.length === 1 ? "" : "s"} totalling ${formatUsd(total)} with your transaction PIN.`}
+        onCancel={() => setPinOpen(false)}
+        onVerified={executeSendAll}
+      />
     </div>
   );
 }

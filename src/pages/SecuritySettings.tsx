@@ -7,6 +7,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
+import { hashPin } from "../lib/pin";
 import { requireSupabase } from "../lib/supabase";
 import { formatTxDateTime } from "../lib/banking";
 import {
@@ -48,14 +49,6 @@ const SECURITY_TIPS = [
   "Freeze your card from the Cards page the moment you think your card details may have been shared.",
   "Sign out on shared or public devices, and use the button above to end sessions on other devices.",
 ];
-
-async function hashPin(pin: string): Promise<string> {
-  const bytes = new TextEncoder().encode(pin);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-}
 
 function pinInputValue(raw: string): string {
   return raw.replace(/\D/g, "").slice(0, 4);

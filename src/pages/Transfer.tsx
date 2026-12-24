@@ -37,6 +37,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../components/banking";
+import PinConfirmModal from "../components/PinConfirmModal";
 
 type DestinationMode = "own" | "external";
 type Step = "form" | "review" | "success";
@@ -69,6 +70,7 @@ export default function Transfer() {
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const [result, setResult] = useState<TransferResult | null>(null);
   const [sentAmount, setSentAmount] = useState(0);
   const [sentTo, setSentTo] = useState("");
@@ -218,6 +220,8 @@ export default function Transfer() {
     if (validate() !== null) setStep("review");
   }
 
+  // Confirm button: validate, check the admin transfer switch, then ask
+  // for the transaction PIN. The transfer only runs after the PIN check.
   async function confirmTransfer() {
     const value = validate();
     if (value === null || !fromAccount) {
@@ -226,6 +230,15 @@ export default function Transfer() {
     }
     if (!(await transfersAllowed(user?.id))) {
       navigate(TRANSFER_FAILED_PATH);
+      return;
+    }
+    setPinOpen(true);
+  }
+
+  async function executeTransfer() {
+    const value = validate();
+    if (value === null || !fromAccount) {
+      setStep("form");
       return;
     }
     setSubmitting(true);
@@ -881,6 +894,14 @@ export default function Transfer() {
           </aside>
         </div>
       )}
+
+      <PinConfirmModal
+        open={pinOpen}
+        userId={user?.id}
+        summary={`Confirm sending ${formatUsd(parseAmount(amount) ?? 0)} to ${destinationLabel} with your transaction PIN.`}
+        onCancel={() => setPinOpen(false)}
+        onVerified={executeTransfer}
+      />
     </div>
   );
 }

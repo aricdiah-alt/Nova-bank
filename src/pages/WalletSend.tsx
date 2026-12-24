@@ -47,6 +47,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../components/banking";
+import PinConfirmModal from "../components/PinConfirmModal";
 
 type SendMode = "convert" | "external";
 
@@ -84,6 +85,7 @@ export default function WalletSend() {
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pinAction, setPinAction] = useState<SendMode | null>(null);
   const [success, setSuccess] = useState<SendSuccess | null>(null);
 
   // Convert
@@ -270,6 +272,20 @@ export default function WalletSend() {
       navigate(TRANSFER_FAILED_PATH);
       return;
     }
+    // PIN confirmation first; executeConvert runs after the PIN check.
+    setPinAction("convert");
+  }
+
+  async function executeConvert() {
+    if (!wallet || !destination) return;
+    const value = validateAmount();
+    if (value === null) return;
+    if (rate === null || convertedAmount === null || convertedAmount <= 0) {
+      setError(
+        "A conversion rate is not available for these wallets right now. Try refreshing the rate.",
+      );
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -342,14 +358,22 @@ export default function WalletSend() {
     if (!/^[A-Za-z0-9][A-Za-z0-9 -]{3,33}$/.test(accountNumber.trim())) {
       return setError("Enter a valid account number.");
     }
-    const composedDescription = [
-      `From ${senderName.trim()} to ${recipientName.trim()} (${receiverBank.trim()})`,
-      description.trim(),
-    ].filter(Boolean).join(" - ");
     if (!(await transfersAllowed(user?.id))) {
       navigate(TRANSFER_FAILED_PATH);
       return;
     }
+    // PIN confirmation first; executeExternal runs after the PIN check.
+    setPinAction("external");
+  }
+
+  async function executeExternal() {
+    if (!wallet) return;
+    const value = validateAmount();
+    if (value === null) return;
+    const composedDescription = [
+      `From ${senderName.trim()} to ${recipientName.trim()} (${receiverBank.trim()})`,
+      description.trim(),
+    ].filter(Boolean).join(" - ");
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -876,6 +900,23 @@ export default function WalletSend() {
 
         </>
       )}
+
+      <PinConfirmModal
+        open={pinAction !== null}
+        userId={user?.id}
+        confirmLabel={
+          pinAction === "convert" ? "Confirm conversion" : "Confirm transfer"
+        }
+        summary={
+          wallet
+            ? pinAction === "convert" && destination
+              ? `Confirm converting ${amount || "0"} ${wallet.code} to your ${destination.name} with your transaction PIN.`
+              : `Confirm sending ${amount || "0"} ${wallet.code} to ${recipientName.trim()} at ${receiverBank.trim()} with your transaction PIN.`
+            : undefined
+        }
+        onCancel={() => setPinAction(null)}
+        onVerified={pinAction === "convert" ? executeConvert : executeExternal}
+      />
     </div>
   );
 }
