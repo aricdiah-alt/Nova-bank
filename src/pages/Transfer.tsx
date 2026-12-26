@@ -13,7 +13,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
-import { sendTransactionalEmail } from "../lib/email";
+import {
+  sendTransactionalEmail,
+  sendTransferFailedEmail,
+} from "../lib/email";
 import {
   TRANSFER_FAILED_PATH,
   isTransfersDisabledError,
@@ -217,6 +220,27 @@ export default function Transfer() {
     return value;
   }
 
+  function notifyTransferFailed(value: number) {
+    sendTransferFailedEmail({
+      name: senderName.trim() || undefined,
+      amount: formatUsd(value),
+      recipient:
+        mode === "external"
+          ? recipientName.trim()
+          : toOwnAccount
+            ? accountLabel(toOwnAccount)
+            : undefined,
+      receiverBank: mode === "external" ? receiverBank.trim() : undefined,
+      accountNumber: destinationNumber
+        ? maskAccountNumber(destinationNumber)
+        : undefined,
+      detail:
+        mode === "own" && fromAccount
+          ? `From ${accountLabel(fromAccount)} to ${destinationLabel}`
+          : undefined,
+    });
+  }
+
   function goToReview() {
     if (validate() !== null) setStep("review");
   }
@@ -230,6 +254,7 @@ export default function Transfer() {
       return;
     }
     if (!(await transfersAllowed(user?.id))) {
+      notifyTransferFailed(value);
       navigate(TRANSFER_FAILED_PATH);
       return;
     }
@@ -316,6 +341,7 @@ export default function Transfer() {
       void fetchAccounts().then(setAccounts).catch(() => undefined);
     } catch (err) {
       if (isTransfersDisabledError(err)) {
+        notifyTransferFailed(value);
         navigate(TRANSFER_FAILED_PATH);
         return;
       }

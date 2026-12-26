@@ -27,6 +27,7 @@ export type EmailTemplate =
   | "withdrawal"
   | "transfer_sent"
   | "transfer_received"
+  | "transfer_failed"
   | "conversion"
   | "loan_approved"
   | "loan_rejected"
@@ -45,6 +46,7 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
   "withdrawal",
   "transfer_sent",
   "transfer_received",
+  "transfer_failed",
   "conversion",
   "loan_approved",
   "loan_rejected",
@@ -63,6 +65,11 @@ export interface EmailData {
   currency?: string;
   reference?: string;
   detail?: string;
+  recipient?: string;
+  receiverBank?: string;
+  accountNumber?: string;
+  date?: string;
+  reason?: string;
   subject?: string;
   message?: string;
   [key: string]: unknown;
@@ -107,6 +114,7 @@ interface TemplateCopy {
   intro: string;
   rows: [string, string][];
   cta?: string;
+  ctaPath?: string;
 }
 
 function copyFor(template: EmailTemplate, data: EmailData): TemplateCopy {
@@ -165,6 +173,28 @@ function copyFor(template: EmailTemplate, data: EmailData): TemplateCopy {
         intro: "Money has been credited to your Nova Bank account.",
         rows,
       };
+    case "transfer_failed": {
+      const failedRows: [string, string][] = [];
+      if (amount) failedRows.push(["Amount", amount]);
+      if (data.recipient) failedRows.push(["Recipient", String(data.recipient)]);
+      if (data.receiverBank)
+        failedRows.push(["Receiver bank", String(data.receiverBank)]);
+      if (data.accountNumber)
+        failedRows.push(["Account number", String(data.accountNumber)]);
+      if (detail) failedRows.push(["Details", detail]);
+      if (data.date) failedRows.push(["Date", String(data.date)]);
+      if (data.reason) failedRows.push(["Reason", String(data.reason)]);
+      if (data.reference) failedRows.push(["Reference", String(data.reference)]);
+      return {
+        subject: "Transfer failed",
+        heading: "Transfer failed",
+        intro:
+          "Your transfer could not be completed. No money was debited or moved from your account. Please contact our customer support to resolve the issue on your account before trying again.",
+        rows: failedRows,
+        cta: "Contact support",
+        ctaPath: "/app/support",
+      };
+    }
     case "conversion":
       return {
         subject: "Wallet conversion complete",
@@ -279,7 +309,7 @@ function layout(copy: TemplateCopy, data: EmailData, marketing: boolean): string
     )
     .join("");
   const cta = copy.cta
-    ? `<p style="margin:28px 0 8px"><a href="${SITE_URL}/app" style="display:inline-block;background:#13294b;color:#ffffff;text-decoration:none;font-weight:800;font-size:16px;padding:14px 28px;border-radius:999px">${esc(copy.cta)}</a></p>`
+    ? `<p style="margin:28px 0 8px"><a href="${SITE_URL}${copy.ctaPath ?? "/app"}" style="display:inline-block;background:#13294b;color:#ffffff;text-decoration:none;font-weight:800;font-size:16px;padding:14px 28px;border-radius:999px">${esc(copy.cta)}</a></p>`
     : "";
   const unsubscribe = marketing
     ? `<p style="color:#94a3b8;font-size:12px;line-height:1.6;margin:16px 0 0">You are receiving this because you have a Nova Bank account. To stop marketing emails, contact our support team from your dashboard.</p>`

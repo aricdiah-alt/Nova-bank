@@ -13,7 +13,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { requireSupabase } from "../lib/supabase";
-import { sendTransactionalEmail } from "../lib/email";
+import {
+  sendTransactionalEmail,
+  sendTransferFailedEmail,
+} from "../lib/email";
 import {
   TRANSFER_FAILED_PATH,
   isTransfersDisabledError,
@@ -259,6 +262,28 @@ export default function WalletSend() {
     return value;
   }
 
+  function notifyConvertFailed(value: number) {
+    if (!wallet || !destination) return;
+    sendTransferFailedEmail({
+      name: senderName.trim() || undefined,
+      amount: formatWalletAmount(wallet.symbol, wallet.decimals, value),
+      recipient: destination.name,
+      detail: `${wallet.name} to ${destination.name}`,
+    });
+  }
+
+  function notifyExternalFailed(value: number) {
+    if (!wallet) return;
+    sendTransferFailedEmail({
+      name: senderName.trim() || undefined,
+      amount: formatWalletAmount(wallet.symbol, wallet.decimals, value),
+      recipient: recipientName.trim(),
+      receiverBank: receiverBank.trim(),
+      accountNumber: maskAccountNumber(accountNumber.trim()),
+      detail: `From ${wallet.name}`,
+    });
+  }
+
   async function submitConvert() {
     if (!wallet || !destination) return;
     const value = validateAmount();
@@ -270,6 +295,7 @@ export default function WalletSend() {
       return;
     }
     if (!(await transfersAllowed(user?.id))) {
+      notifyConvertFailed(value);
       navigate(TRANSFER_FAILED_PATH);
       return;
     }
@@ -345,6 +371,7 @@ export default function WalletSend() {
       await load(wallet.code);
     } catch (err) {
       if (isTransfersDisabledError(err)) {
+        notifyConvertFailed(value);
         navigate(TRANSFER_FAILED_PATH);
         return;
       }
@@ -365,6 +392,7 @@ export default function WalletSend() {
       return setError("Enter a valid account number.");
     }
     if (!(await transfersAllowed(user?.id))) {
+      notifyExternalFailed(value);
       navigate(TRANSFER_FAILED_PATH);
       return;
     }
@@ -438,6 +466,7 @@ export default function WalletSend() {
       await load(wallet.code);
     } catch (err) {
       if (isTransfersDisabledError(err)) {
+        notifyExternalFailed(value);
         navigate(TRANSFER_FAILED_PATH);
         return;
       }

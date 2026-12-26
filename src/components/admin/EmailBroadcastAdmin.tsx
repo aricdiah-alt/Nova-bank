@@ -131,6 +131,26 @@ const EMAIL_TEMPLATE_TESTS: TemplateInfo[] = [
     },
   },
   {
+    id: "transfer_failed",
+    name: "Transfer failed",
+    when: "When a transfer is blocked and cannot be completed",
+    subject: "Transfer failed",
+    heading: "Transfer failed",
+    intro:
+      "Your transfer could not be completed. No money was debited or moved from your account. Please contact our customer support to resolve the issue on your account before trying again.",
+    sample: {
+      name: "John Doe",
+      amount: "$1,000.00",
+      recipient: "Jane Smith",
+      receiverBank: "Other Bank",
+      accountNumber: "****6789",
+      date: "24 Dec 2026, 5:34 PM",
+      reason:
+        "Please contact customer support to resolve the issue on your account.",
+      reference: "NB-TRF-552312",
+    },
+  },
+  {
     id: "conversion",
     name: "Wallet conversion",
     when: "When a customer converts between wallets",
@@ -429,8 +449,17 @@ export default function EmailBroadcastAdmin() {
   const testerRows: [string, string][] = [];
   if (testerInfo.sample.amount)
     testerRows.push(["Amount", testerInfo.sample.amount]);
+  if (testerInfo.sample.recipient)
+    testerRows.push(["Recipient", testerInfo.sample.recipient]);
+  if (testerInfo.sample.receiverBank)
+    testerRows.push(["Receiver bank", testerInfo.sample.receiverBank]);
+  if (testerInfo.sample.accountNumber)
+    testerRows.push(["Account number", testerInfo.sample.accountNumber]);
   if (testerInfo.sample.detail)
     testerRows.push(["Details", testerInfo.sample.detail]);
+  if (testerInfo.sample.date) testerRows.push(["Date", testerInfo.sample.date]);
+  if (testerInfo.sample.reason)
+    testerRows.push(["Reason", testerInfo.sample.reason]);
   if (testerInfo.sample.reference)
     testerRows.push(["Reference", testerInfo.sample.reference]);
 
@@ -463,7 +492,7 @@ export default function EmailBroadcastAdmin() {
 
       <section className={`${cardClass} mt-5 border-2 !border-[#c9a227]`} aria-label="Email templates tester">
         <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
-          All email templates (16) - choose one to test
+          All email templates ({EMAIL_TEMPLATE_TESTS.length}) - choose one to test
         </h3>
         <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
           Welcome, deposit, withdrawal, transfer, conversion, loan, KYC,

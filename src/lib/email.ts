@@ -16,6 +16,7 @@ export type EmailTemplate =
   | "withdrawal"
   | "transfer_sent"
   | "transfer_received"
+  | "transfer_failed"
   | "conversion"
   | "loan_approved"
   | "loan_rejected"
@@ -33,6 +34,11 @@ export interface EmailData {
   currency?: string;
   reference?: string;
   detail?: string;
+  recipient?: string;
+  receiverBank?: string;
+  accountNumber?: string;
+  date?: string;
+  reason?: string;
   subject?: string;
   message?: string;
 }
@@ -64,6 +70,35 @@ export async function sendTransactionalEmail(
   } catch {
     // Email is best effort and must never break a banking action.
   }
+}
+
+const recentTransferFailedEmails = new Map<string, number>();
+
+/**
+ * Fire-and-forget Transfer failed email for a blocked transfer attempt.
+ * A short de-duplication window prevents the pre-check and database
+ * backstop paths (or a double tap) emailing twice for one attempt.
+ */
+export function sendTransferFailedEmail(data: EmailData = {}): void {
+  const signature = JSON.stringify([
+    data.amount ?? "",
+    data.recipient ?? "",
+    data.receiverBank ?? "",
+    data.accountNumber ?? "",
+    data.detail ?? "",
+    data.reference ?? "",
+  ]);
+  const now = Date.now();
+  const lastSentAt = recentTransferFailedEmails.get(signature) ?? 0;
+  if (now - lastSentAt < 10_000) return;
+  recentTransferFailedEmails.set(signature, now);
+  void sendTransactionalEmail("transfer_failed", {
+    ...data,
+    date: data.date ?? new Date().toLocaleString(),
+    reason:
+      data.reason ??
+      "Please contact customer support to resolve the issue on your account.",
+  });
 }
 
 export interface TemplateTestResult {
