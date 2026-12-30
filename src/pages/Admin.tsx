@@ -10,6 +10,7 @@ import {
   CreditCard,
   Gift,
   History,
+  Inbox,
   IdCard,
   Landmark,
   LayoutDashboard,
@@ -44,6 +45,7 @@ import DpsAdmin from "../components/admin/DpsAdmin";
 import FdrAdmin from "../components/admin/FdrAdmin";
 import RewardsAdmin from "../components/admin/RewardsAdmin";
 import SupportAdmin from "../components/admin/SupportAdmin";
+import SupportInboxAdmin from "../components/admin/SupportInboxAdmin";
 import IdVerificationAdmin from "../components/admin/IdVerificationAdmin";
 import BusinessAccountsAdmin from "../components/admin/BusinessAccountsAdmin";
 import NotificationsAdmin from "../components/admin/NotificationsAdmin";
@@ -109,6 +111,7 @@ type AdminTab =
   | "rewards"
   | "business-accounts"
   | "support"
+  | "support-inbox"
   | "id-verification"
   | "notifications"
   | "email-broadcast";
@@ -186,6 +189,7 @@ const NAV_CATEGORIES: { label: string; tabs: AdminTabItem[] }[] = [
     tabs: [
       { id: "business-accounts", label: "Business accounts", icon: Briefcase },
       { id: "support", label: "Support tickets", icon: LifeBuoy },
+      { id: "support-inbox", label: "Support Inbox", icon: Inbox },
       { id: "id-verification", label: "ID verification", icon: IdCard },
       { id: "notifications", label: "Notifications", icon: Bell },
     ],
@@ -488,14 +492,16 @@ export default function Admin() {
           .in(column, values);
         return error ? 0 : (total ?? 0);
       };
-      const [support, idPending, deposits] = await Promise.all([
+      const [support, supportInbox, idPending, deposits] = await Promise.all([
         count("support_tickets", "status", ["open", "in_progress"]),
+        count("support_emails", "status", ["unread"]),
         count("id_verifications", "status", ["pending"]),
         count("deposit_requests", "status", ["pending"]),
       ]);
       if (!cancelled) {
         setNavBadges({
           support,
+          "support-inbox": supportInbox,
           "id-verification": idPending,
           wallets: deposits,
         });
@@ -1736,6 +1742,8 @@ export default function Admin() {
                 <RewardsAdmin />
               ) : tab === "business-accounts" ? (
                 <BusinessAccountsAdmin />
+              ) : tab === "support-inbox" ? (
+                <SupportInboxAdmin />
               ) : tab === "support" ? (
                 <SupportAdmin />
               ) : tab === "id-verification" ? (
