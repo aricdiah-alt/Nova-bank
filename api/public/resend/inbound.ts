@@ -13,13 +13,24 @@ export const config = { api: { bodyParser: false } };
 declare const process: { env: Record<string, string | undefined> };
 
 async function rawBody(req: any): Promise<string> {
-  if (typeof req.body === "string") return req.body;
+  if (typeof req.body === "string" && req.body) return req.body;
+  if (req.body && typeof req.body === "object" && Object.keys(req.body).length > 0) {
+    // Vercel may parse JSON before the handler runs. Key order is
+    // preserved, so this reproduces Resend's compact payload.
+    return JSON.stringify(req.body);
+  }
   const decoder = new TextDecoder();
   let text = "";
-  for await (const chunk of req) {
-    text += typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
-  }
-  return text + decoder.decode();
+  const read = (async () => {
+    for await (const chunk of req) {
+      text += typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+    }
+    return text + decoder.decode();
+  })();
+  const timeout = new Promise<string>((resolve) =>
+    setTimeout(() => resolve(text), 3000),
+  );
+  return Promise.race([read, timeout]);
 }
 
 async function verifySignature(req: any, payload: string): Promise<boolean> {
