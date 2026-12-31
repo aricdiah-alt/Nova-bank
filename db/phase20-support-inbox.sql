@@ -48,6 +48,9 @@ alter table public.support_attachments enable row level security;
 grant select, insert, update, delete on public.support_emails to authenticated;
 grant select, insert, update, delete on public.support_replies to authenticated;
 grant select, insert, update, delete on public.support_attachments to authenticated;
+grant select, insert, update, delete on public.support_emails to service_role;
+grant select, insert, update, delete on public.support_replies to service_role;
+grant select, insert, update, delete on public.support_attachments to service_role;
 drop policy if exists "support_emails: admin all" on public.support_emails;
 create policy "support_emails: admin all" on public.support_emails
   for all to authenticated
