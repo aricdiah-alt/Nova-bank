@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Inbox, Loader2, MailOpen, Paperclip, Send } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Inbox, Loader2, MailOpen, Paperclip, Send, X } from "lucide-react";
 import { Pagination, usePagination } from "../Pagination";
 import {
   ErrorBanner,
@@ -74,6 +74,13 @@ export default function SupportInboxAdmin() {
   const [attachments, setAttachments] = useState<SupportAttachment[]>([]);
   const [replyText, setReplyText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [popup, setPopup] = useState<{ title: string; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!popup) return;
+    const timer = window.setTimeout(() => setPopup(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [popup]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -197,9 +204,34 @@ export default function SupportInboxAdmin() {
     }
   };
 
+  const popupCard = popup ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="nova-popup-card fixed right-4 bottom-4 left-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl bg-slate-900 p-4 text-white shadow-2xl ring-1 ring-white/10 sm:right-6 sm:bottom-6 sm:left-auto sm:w-full dark:bg-white dark:text-slate-900"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 dark:text-emerald-600">
+        <CheckCircle2 className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-extrabold">{popup.title}</span>
+        <span className="mt-0.5 block text-sm opacity-80">{popup.message}</span>
+      </span>
+      <button
+        type="button"
+        aria-label="Dismiss notification"
+        onClick={() => setPopup(null)}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-70 transition hover:opacity-100"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  ) : null;
+
   if (open) {
     return (
       <div>
+        {popupCard}
         <AdminSectionHeader
           title="Support Inbox"
           subtitle="Emails sent to support@novaapaybanking.com."
@@ -284,7 +316,16 @@ export default function SupportInboxAdmin() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void setStatus(open, "closed").then((ok) => ok && setSuccess("Conversation closed."))}
+              onClick={() =>
+                void setStatus(open, "closed").then(
+                  (ok) =>
+                    ok &&
+                    setPopup({
+                      title: "Conversation closed",
+                      message: "This conversation has been closed.",
+                    }),
+                )
+              }
               className={`${secondaryButtonClass} inline-flex min-h-11 flex-1 items-center justify-center`}
             >
               Close conversation
@@ -292,7 +333,16 @@ export default function SupportInboxAdmin() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void setStatus(open, "unread").then((ok) => ok && setSuccess("Marked as unread."))}
+              onClick={() =>
+                void setStatus(open, "unread").then(
+                  (ok) =>
+                    ok &&
+                    setPopup({
+                      title: "Marked as unread",
+                      message: "This conversation has been marked as unread.",
+                    }),
+                )
+              }
               className={`${secondaryButtonClass} inline-flex min-h-11 flex-1 items-center justify-center gap-2`}
             >
               <MailOpen className="h-4 w-4" /> Mark unread
@@ -305,6 +355,7 @@ export default function SupportInboxAdmin() {
 
   return (
     <div ref={listRef}>
+      {popupCard}
       <AdminSectionHeader
         title="Support Inbox"
         subtitle={`Emails sent to support@novaapaybanking.com.${unread > 0 ? ` ${unread} unread.` : ""}`}
