@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, Inbox, Loader2, MailOpen, Paperclip, Send, X } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Inbox,
+  Loader2,
+  Mail,
+  MailOpen,
+  Paperclip,
+  Send,
+  Trash2,
+  X,
+  XCircle,
+} from "lucide-react";
 import { Pagination, usePagination } from "../Pagination";
 import {
   ErrorBanner,
@@ -75,6 +87,8 @@ export default function SupportInboxAdmin() {
   const [replyText, setReplyText] = useState("");
   const [busy, setBusy] = useState(false);
   const [popup, setPopup] = useState<{ title: string; message: string } | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
     if (!popup) return;
@@ -137,6 +151,67 @@ export default function SupportInboxAdmin() {
       (current ?? []).map((row) => (row.id === email.id ? { ...row, status } : row)),
     );
     return true;
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+  };
+
+  const bulkSetStatus = async (status: Status) => {
+    if (selectedIds.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    const ids = [...selectedIds];
+    const { error: updateError } = await requireSupabase()
+      .from("support_emails")
+      .update({ status })
+      .in("id", ids);
+    setBulkBusy(false);
+    if (updateError) {
+      setError("The selected messages could not be updated. Try again.");
+      return;
+    }
+    setEmails((current) =>
+      (current ?? []).map((row) => (ids.includes(row.id) ? { ...row, status } : row)),
+    );
+    setSelectedIds([]);
+    const label =
+      status === "closed" ? "closed" : status === "unread" ? "marked as unread" : "marked as read";
+    setPopup({
+      title: status === "closed" ? "Conversations closed" : `Marked as ${status}`,
+      message: `${ids.length} selected ${ids.length === 1 ? "message has" : "messages have"} been ${label}.`,
+    });
+  };
+
+  const bulkDelete = async () => {
+    if (selectedIds.length === 0 || bulkBusy) return;
+    const ids = [...selectedIds];
+    if (
+      !window.confirm(
+        `Delete ${ids.length} selected ${ids.length === 1 ? "message" : "messages"}? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+    setBulkBusy(true);
+    setError(null);
+    const { error: deleteError } = await requireSupabase()
+      .from("support_emails")
+      .delete()
+      .in("id", ids);
+    setBulkBusy(false);
+    if (deleteError) {
+      setError("The selected messages could not be deleted. Try again.");
+      return;
+    }
+    setEmails((current) => (current ?? []).filter((row) => !ids.includes(row.id)));
+    setSelectedIds([]);
+    setPopup({
+      title: "Messages deleted",
+      message: `${ids.length} selected ${ids.length === 1 ? "message has" : "messages have"} been deleted.`,
+    });
   };
 
   const openEmail = async (email: SupportEmail) => {
@@ -381,6 +456,68 @@ export default function SupportInboxAdmin() {
           ))}
         </div>
       </div>
+      {filtered.length > 0 && (
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200 sm:flex-row sm:items-center dark:bg-slate-900 dark:ring-slate-700">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-extrabold text-slate-800 dark:text-slate-100">
+            <input
+              type="checkbox"
+              checked={filtered.every((email) => selectedIds.includes(email.id))}
+              onChange={(event) =>
+                setSelectedIds(event.target.checked ? filtered.map((email) => email.id) : [])
+              }
+              className="h-5 w-5 shrink-0 accent-violet-600"
+            />
+            Select all messages
+          </label>
+          <span className="text-sm text-slate-500 dark:text-slate-400">
+            {selectedIds.length} selected
+          </span>
+          {selectedIds.length > 0 && (
+            <div className="flex flex-wrap gap-2 sm:ml-auto">
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => void bulkSetStatus("read")}
+                className={`${secondaryButtonClass} inline-flex min-h-11 items-center gap-2 disabled:opacity-50`}
+              >
+                <MailOpen className="h-4 w-4" /> Mark read
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => void bulkSetStatus("unread")}
+                className={`${secondaryButtonClass} inline-flex min-h-11 items-center gap-2 disabled:opacity-50`}
+              >
+                <Mail className="h-4 w-4" /> Mark unread
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => void bulkSetStatus("closed")}
+                className={`${secondaryButtonClass} inline-flex min-h-11 items-center gap-2 disabled:opacity-50`}
+              >
+                <XCircle className="h-4 w-4" /> Close
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => void bulkDelete()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-red-600 px-4 text-sm font-extrabold text-white disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" /> Delete
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy}
+                onClick={() => setSelectedIds([])}
+                className={`${secondaryButtonClass} inline-flex min-h-11 items-center disabled:opacity-50`}
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {emails === null ? (
         <SkeletonRows rows={4} />
       ) : pageItems.length === 0 ? (
@@ -394,12 +531,30 @@ export default function SupportInboxAdmin() {
       ) : (
         <section className={`${cardClass} mt-4 divide-y divide-slate-100 dark:divide-slate-800`}>
           {pageItems.map((email) => (
-            <button
+            <div
               key={email.id}
-              type="button"
-              onClick={() => void openEmail(email)}
-              className="block w-full p-4 text-left transition hover:bg-violet-50 dark:hover:bg-violet-950 sm:p-5"
+              className={`flex items-start gap-2 p-4 transition sm:p-5 ${
+                selectedIds.includes(email.id)
+                  ? "bg-violet-50 dark:bg-violet-950"
+                  : "hover:bg-violet-50 dark:hover:bg-violet-950"
+              }`}
             >
+              <label
+                className="flex min-h-11 cursor-pointer items-center px-1"
+                aria-label={`Select message from ${email.from_email}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(email.id)}
+                  onChange={() => toggleSelected(email.id)}
+                  className="h-5 w-5 shrink-0 accent-violet-600"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => void openEmail(email)}
+                className="min-w-0 flex-1 text-left"
+              >
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span className={`min-w-0 truncate text-sm ${email.status === "unread" ? "font-extrabold text-slate-900 dark:text-slate-100" : "font-bold text-slate-700 dark:text-slate-200"}`}>
                   {email.from_name || email.from_email}
@@ -418,7 +573,8 @@ export default function SupportInboxAdmin() {
               <span className="mt-1 block truncate text-sm text-slate-500 dark:text-slate-400">
                 {preview(email)}
               </span>
-            </button>
+              </button>
+            </div>
           ))}
         </section>
       )}
