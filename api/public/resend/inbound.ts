@@ -90,14 +90,19 @@ async function serviceRest(path: string, init: RequestInit = {}): Promise<Respon
   const config = supabaseConfig();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!config || !serviceKey) throw new Error("Support inbox is not configured");
+  const headers: Record<string, string> = {
+    apikey: serviceKey,
+    "Content-Type": "application/json",
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  // New Supabase secret keys (sb_secret_...) are not JWTs and go in the
+  // apikey header only. Legacy service_role JWTs also go in Authorization.
+  if (!serviceKey.startsWith("sb_")) {
+    headers.Authorization = `Bearer ${serviceKey}`;
+  }
   return fetch(`${config.url}/rest/v1/${path}`, {
     ...init,
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      "Content-Type": "application/json",
-      ...(init.headers as Record<string, string> | undefined),
-    },
+    headers,
   });
 }
 
