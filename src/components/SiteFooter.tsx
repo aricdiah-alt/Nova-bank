@@ -344,7 +344,7 @@ export default function SiteFooter() {
         {/* Copyright and socials */}
         <div className="mt-12 border-t border-slate-200 pt-8 text-center dark:border-slate-800">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-            Copyright © Nova Bank 2026. All rights reserved.
+            Copyright © Nova Bank {new Date().getFullYear()}. All rights reserved.
           </p>
           <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-slate-400 dark:text-slate-500">
             Nova Bank is a digital banking demonstration platform. Balances

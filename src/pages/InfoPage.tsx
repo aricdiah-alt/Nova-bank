@@ -197,7 +197,7 @@ export default function InfoPage({ kind }: { kind: InfoPageKind }) {
         ))}
 
         <p className="mt-12 border-t border-slate-200 pt-6 text-xs leading-relaxed text-slate-400 dark:border-slate-800 dark:text-slate-500">
-          Copyright © Nova Bank 2026. All rights reserved. Nova Bank is a
+          Copyright © Nova Bank {new Date().getFullYear()}. All rights reserved. Nova Bank is a
           digital banking demonstration platform. Balances are simulated and
           no real funds are held or moved.
         </p>
